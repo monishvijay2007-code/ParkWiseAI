@@ -1,0 +1,67 @@
+{
+  "intents": [
+    {
+      "tag": "my_parking_space",
+      "patterns": [
+        "Where is my parking space?",
+        "Which slot did I book?",
+        "Find my parked car location",
+        "Show my assigned parking slot",
+        "Where am I parked?"
+      ]
+    },
+    {
+      "tag": "available_slots",
+      "patterns": [
+        "How many parking slots are available?",
+        "Are there any free spaces right now?",
+        "Show open parking spaces",
+        "Live availability at City Mall",
+        "Check vacant spots"
+      ]
+    },
+    {
+      "tag": "permit_status",
+      "patterns": [
+        "What is my permit status?",
+        "Is my digital permit active?",
+        "Check my QR pass validity",
+        "Show my current permit"
+      ]
+    },
+    {
+      "tag": "parking_charges",
+      "patterns": [
+        "What are the parking charges?",
+        "How much does parking cost per hour?",
+        "Show hourly parking rates",
+        "What is the fee for cars and two wheelers?"
+      ]
+    },
+    {
+      "tag": "session_expiry",
+      "patterns": [
+        "When does my parking session expire?",
+        "How much time is left in my booking?",
+        "When should I exit the parking lot?",
+        "Check my session countdown"
+      ]
+    },
+    {
+      "tag": "renew_permit",
+      "patterns": [
+        "How do I renew my permit?",
+        "Extend my monthly parking permit",
+        "Renew expired digital pass"
+      ]
+    },
+    {
+      "tag": "queue_position",
+      "patterns": [
+        "What is my waiting queue position?",
+        "How long is my queue wait time?",
+        "Check my virtual queue status"
+      ]
+    }
+  ]
+}
