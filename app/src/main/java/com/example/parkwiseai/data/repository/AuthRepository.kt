@@ -4,6 +4,7 @@ import com.example.parkwiseai.data.local.AppDatabase
 import com.example.parkwiseai.data.local.TokenManager
 import com.example.parkwiseai.data.model.*
 import com.example.parkwiseai.data.remote.ApiService
+import com.example.parkwiseai.data.remote.RetrofitClient
 import com.google.gson.Gson
 
 class AuthRepository(
@@ -20,6 +21,29 @@ class AuthRepository(
             parsed.error ?: parsed.message.ifBlank { fallback }
         } catch (_: Exception) {
             fallback
+        }
+    }
+
+    private fun connectionError(e: Exception): Exception {
+        val activeUrl = RetrofitClient.getCurrentBaseUrl()
+        val detail = e.localizedMessage ?: "Network error"
+        return Exception(
+            "Cannot reach ParkWise server at $activeUrl ($detail). " +
+                "Ensure the Flask backend is running on port 5000, or tap Server URL to configure."
+        )
+    }
+
+    suspend fun checkServerHealth(): Result<String> {
+        return try {
+            val response = api.checkHealth()
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                Result.success(body.message.ifBlank { "Connected to ParkWise server" })
+            } else {
+                Result.failure(Exception("Server responded with HTTP ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(connectionError(e))
         }
     }
 
@@ -40,7 +64,7 @@ class AuthRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), body?.message ?: "Login failed")))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach ParkWise server: ${e.localizedMessage ?: "Network error"}"))
+            Result.failure(connectionError(e))
         }
     }
 
@@ -61,7 +85,7 @@ class AuthRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), body?.message ?: "Registration failed")))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach ParkWise server: ${e.localizedMessage ?: "Network error"}"))
+            Result.failure(connectionError(e))
         }
     }
 
@@ -82,7 +106,7 @@ class AuthRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), body?.message ?: "Officer sign-in failed")))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach ParkWise server: ${e.localizedMessage ?: "Network error"}"))
+            Result.failure(connectionError(e))
         }
     }
 

@@ -1,7 +1,8 @@
 package com.example.parkwiseai.navigation
 
 sealed class Screen(val route: String) {
-    // Onboarding & Auth
+    // Launch, Onboarding & Auth
+    data object Splash : Screen("splash")
     data object Welcome : Screen("welcome")
     data object Login : Screen("login")
     data object Register : Screen("register")

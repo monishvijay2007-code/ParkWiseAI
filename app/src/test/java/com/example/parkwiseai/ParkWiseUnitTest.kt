@@ -1,6 +1,10 @@
 package com.example.parkwiseai
 
 import com.example.parkwiseai.data.model.ParkingSlot
+import com.example.parkwiseai.data.remote.RetrofitClient
+import com.example.parkwiseai.navigation.Screen
+import com.example.parkwiseai.ui.screens.resolvePostSplashDestination
+import com.example.parkwiseai.utils.Constants
 import com.example.parkwiseai.utils.DateTimeUtils
 import com.example.parkwiseai.utils.Validation
 import org.junit.Assert.*
@@ -49,5 +53,32 @@ class ParkWiseUnitTest {
     fun countdownFormatting_formatsHoursMinutesSeconds() {
         assertEquals("01:05:09", DateTimeUtils.formatCountdown(3909))
         assertEquals("00:00:00", DateTimeUtils.formatCountdown(-10))
+    }
+
+    @Test
+    fun splashRouting_routesByAuthStateAndRole() {
+        assertEquals(
+            Screen.Welcome.route,
+            resolvePostSplashDestination(isAuthenticated = false, role = null)
+        )
+        assertEquals(
+            Screen.Home.route,
+            resolvePostSplashDestination(isAuthenticated = true, role = "DRIVER")
+        )
+        assertEquals(
+            Screen.GateDashboard.route,
+            resolvePostSplashDestination(isAuthenticated = true, role = "OFFICER")
+        )
+    }
+
+    @Test
+    fun baseUrlNormalization_andRuntimeUpdate_workCorrectly() {
+        assertEquals("http://127.0.0.1:5000/", Constants.normalizeBaseUrl("127.0.0.1:5000"))
+        assertEquals("http://10.70.195.68:5000/", Constants.normalizeBaseUrl("  http://10.70.195.68:5000  "))
+        assertEquals("https://api.parkwise.ai/", Constants.normalizeBaseUrl("https://api.parkwise.ai/"))
+
+        assertTrue(RetrofitClient.updateBaseUrl("http://127.0.0.1:5000"))
+        assertEquals("http://127.0.0.1:5000/", RetrofitClient.getCurrentBaseUrl())
+        assertFalse(RetrofitClient.updateBaseUrl("http://invalid host name"))
     }
 }

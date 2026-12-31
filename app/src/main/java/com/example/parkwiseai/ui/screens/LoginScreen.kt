@@ -27,6 +27,7 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showForgotDialog by remember { mutableStateOf(false) }
+    var showServerDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -124,6 +125,41 @@ fun LoginScreen(
                 )
             }
         }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Server: ${state.serverUrl}",
+                style = MaterialTheme.typography.bodySmall,
+                color = SecondaryText,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = {
+                    authViewModel.clearServerTestStatus()
+                    showServerDialog = true
+                }
+            ) {
+                Text("Server URL", color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+
+    if (showServerDialog) {
+        ServerConfigDialog(
+            currentUrl = state.serverUrl,
+            isTesting = state.isTestingServer,
+            testMessage = state.serverTestMessage,
+            testSuccess = state.serverTestSuccess,
+            onSaveAndTest = { authViewModel.updateServerUrl(it, testConnection = true) },
+            onResetDefault = { authViewModel.resetServerUrl() },
+            onDismiss = { showServerDialog = false }
+        )
     }
 
     if (showForgotDialog) {

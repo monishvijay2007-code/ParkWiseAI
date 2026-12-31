@@ -15,7 +15,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class UserPreferences(private val context: Context) {
 
     val baseUrl: Flow<String> = context.dataStore.data.map { prefs ->
-        prefs[KEY_BASE_URL] ?: Constants.DEFAULT_BASE_URL
+        prefs[KEY_BASE_URL] ?: Constants.defaultBaseUrl()
     }
 
     val selectedCity: Flow<String> = context.dataStore.data.map { prefs ->
@@ -27,8 +27,12 @@ class UserPreferences(private val context: Context) {
     }
 
     suspend fun setBaseUrl(url: String) {
-        val sanitized = if (url.endsWith("/")) url else "$url/"
+        val sanitized = Constants.normalizeBaseUrl(url)
         context.dataStore.edit { it[KEY_BASE_URL] = sanitized }
+    }
+
+    suspend fun resetBaseUrl() {
+        context.dataStore.edit { it.remove(KEY_BASE_URL) }
     }
 
     suspend fun setSelectedCity(city: String) {

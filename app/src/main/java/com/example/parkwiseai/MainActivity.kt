@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.remember
 import com.example.parkwiseai.data.local.AppDatabase
 import com.example.parkwiseai.data.local.TokenManager
+import com.example.parkwiseai.data.local.UserPreferences
 import com.example.parkwiseai.data.remote.RetrofitClient
 import com.example.parkwiseai.data.repository.*
 import com.example.parkwiseai.navigation.AppNavigation
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
         )
 
         val tokenManager = TokenManager(applicationContext)
+        val userPreferences = UserPreferences(applicationContext)
         val database = AppDatabase(applicationContext)
         val apiService = RetrofitClient.getApiService(tokenManager)
 
@@ -43,7 +45,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             ParkWiseAITheme {
-                val authViewModel = remember { AuthViewModel(authRepo) }
+                val authViewModel = remember { AuthViewModel(authRepo, userPreferences) }
                 val vehicleViewModel = remember { VehicleViewModel(vehicleRepo) }
                 val parkingViewModel = remember { ParkingViewModel(parkingRepo) }
                 val bookingViewModel = remember { BookingViewModel(bookingRepo) }

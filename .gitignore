@@ -15,5 +15,8 @@
 local.properties
 backend/.env
 backend/venv/
+backend/instance/
+backend/*.db
+backend/server_*.log
 **/__pycache__/
 *.pyc

@@ -1,8 +1,12 @@
 package com.example.parkwiseai.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -12,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.parkwiseai.ui.screens.*
+import com.example.parkwiseai.ui.theme.PrimaryNavy
 import com.example.parkwiseai.viewmodel.*
 
 @Composable
@@ -43,13 +48,7 @@ fun AppNavigation(
     )
 
     val authState by authViewModel.uiState.collectAsState()
-    val startDestination = remember {
-        when {
-            authState.isAuthenticated && authState.role == "OFFICER" -> Screen.GateDashboard.route
-            authState.isAuthenticated -> Screen.Home.route
-            else -> Screen.Welcome.route
-        }
-    }
+    val isSplashRoute = currentRoute == null || currentRoute == Screen.Splash.route
 
     fun navigateClearingBackStack(destination: String) {
         navController.navigate(destination) {
@@ -59,6 +58,11 @@ fun AppNavigation(
     }
 
     Scaffold(
+        containerColor = if (isSplashRoute || currentRoute == Screen.Welcome.route) {
+            PrimaryNavy
+        } else {
+            MaterialTheme.colorScheme.background
+        },
         bottomBar = {
             when {
                 currentRoute in driverTabRoutes -> {
@@ -96,14 +100,36 @@ fun AppNavigation(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .then(if (isSplashRoute) Modifier else Modifier.padding(innerPadding))
         ) {
             NavHost(
                 navController = navController,
-                startDestination = startDestination
+                startDestination = Screen.Splash.route
             ) {
+                // 00 Splash Screen
+                composable(
+                    route = Screen.Splash.route,
+                    exitTransition = { fadeOut(animationSpec = tween(320)) }
+                ) {
+                    SplashScreen(
+                        onSplashFinished = {
+                            val destination = resolvePostSplashDestination(
+                                isAuthenticated = authState.isAuthenticated,
+                                role = authState.role
+                            )
+                            navController.navigate(destination) {
+                                popUpTo(Screen.Splash.route) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+
                 // 01 Welcome
-                composable(Screen.Welcome.route) {
+                composable(
+                    route = Screen.Welcome.route,
+                    enterTransition = { fadeIn(animationSpec = tween(320)) }
+                ) {
                     WelcomeScreen(
                         onGetStarted = { navController.navigate(Screen.Login.route) },
                         onOfficerSignIn = { navController.navigate(Screen.OfficerLogin.route) }

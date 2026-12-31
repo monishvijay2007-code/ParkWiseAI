@@ -6,6 +6,9 @@ import retrofit2.http.*
 
 interface ApiService {
 
+    @GET("api/health")
+    suspend fun checkHealth(): Response<ApiResponse<Map<String, Any>>>
+
     // Authentication
     @POST("api/register")
     suspend fun register(@Body request: RegisterRequest): Response<ApiResponse<AuthResponse>>
