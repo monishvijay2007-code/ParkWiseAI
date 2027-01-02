@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">ParkWise AI</string>
+    <string name="app_tagline">Find parking, manage permits and access your vehicle bookings in one place.</string>
 </resources>

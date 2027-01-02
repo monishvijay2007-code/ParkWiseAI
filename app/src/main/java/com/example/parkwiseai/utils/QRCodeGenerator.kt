@@ -12,7 +12,7 @@ object QRCodeGenerator {
         if (content.isBlank()) return null
         return try {
             val hints = mapOf(
-                EncodeHintType.MARGIN to 1,
+                EncodeHintType.MARGIN to 2,
                 EncodeHintType.CHARACTER_SET to "UTF-8"
             )
             val bitMatrix = QRCodeWriter().encode(
@@ -28,7 +28,7 @@ object QRCodeGenerator {
             for (y in 0 until height) {
                 val offset = y * width
                 for (x in 0 until width) {
-                    pixels[offset + x] = if (bitMatrix[x, y]) Color.parseColor("#111D36") else Color.WHITE
+                    pixels[offset + x] = if (bitMatrix[x, y]) Color.parseColor("#0B1120") else Color.WHITE
                 }
             }
             Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply {

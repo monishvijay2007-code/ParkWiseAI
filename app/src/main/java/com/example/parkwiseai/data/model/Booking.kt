@@ -1,6 +1,7 @@
 package com.example.parkwiseai.data.model
 
 import com.google.gson.annotations.SerializedName
+import kotlin.math.roundToInt
 
 data class Booking(
     @SerializedName("id") val id: Int = 0,
@@ -23,8 +24,55 @@ data class Booking(
     @SerializedName("status") val status: String = "UPCOMING", // UPCOMING, ACTIVE, COMPLETED, CANCELLED, EXPIRED
     @SerializedName("grace_period_minutes") val gracePeriodMinutes: Int = 15,
     @SerializedName("session_entry_time") val sessionEntryTime: String? = null,
-    @SerializedName("session_end_time") val sessionEndTime: String? = null
-)
+    @SerializedName("session_end_time") val sessionEndTime: String? = null,
+    @SerializedName("gate_number") val gateNumber: String = "Gate A - Main Lobby",
+    @SerializedName("transaction_ref") val transactionRef: String? = null,
+    @SerializedName("cancellation_reason") val cancellationReason: String? = null,
+    @SerializedName("refund_amount") val refundAmount: Double = 0.0,
+    @SerializedName("cancellation_fee") val cancellationFee: Double = 0.0,
+    @SerializedName("cancelled_at") val cancelledAt: String? = null,
+    @SerializedName("cancellation_policy_summary") val cancellationPolicySummary: String? = null,
+    @SerializedName("already_cancelled") val alreadyCancelled: Boolean = false
+) {
+    /**
+     * Eligibility strictly matches backend `POST /api/bookings/{id}/cancel` policy:
+     * Only UPCOMING and policy-supported ACTIVE bookings are eligible for cancellation.
+     * COMPLETED, CANCELLED, and EXPIRED bookings cannot be cancelled.
+     */
+    val isCancellable: Boolean
+        get() = status.equals("UPCOMING", ignoreCase = true) ||
+            status.equals("ACTIVE", ignoreCase = true)
+
+    /**
+     * Policy-backed cancellation fee (matches backend calculation: 0% for UPCOMING, 50% for ACTIVE).
+     * Never fabricates a refund for non-cancellable bookings.
+     */
+    fun policyCancellationFee(): Double {
+        if (status.equals("CANCELLED", ignoreCase = true)) {
+            return if (cancellationFee > 0.0) cancellationFee
+            else (totalAmount - refundAmount).coerceAtLeast(0.0)
+        }
+        return when {
+            status.equals("UPCOMING", ignoreCase = true) -> 0.0
+            status.equals("ACTIVE", ignoreCase = true) -> ((totalAmount * 0.5) * 100.0).roundToInt() / 100.0
+            else -> totalAmount
+        }
+    }
+
+    /**
+     * Policy-backed estimated refund (matches backend calculation: 100% for UPCOMING, 50% for ACTIVE).
+     */
+    fun policyEstimatedRefund(): Double {
+        if (status.equals("CANCELLED", ignoreCase = true)) {
+            return refundAmount.coerceAtLeast(0.0)
+        }
+        return when {
+            status.equals("UPCOMING", ignoreCase = true) -> totalAmount.coerceAtLeast(0.0)
+            status.equals("ACTIVE", ignoreCase = true) -> ((totalAmount * 0.5) * 100.0).roundToInt() / 100.0
+            else -> 0.0
+        }
+    }
+}
 
 data class CreateBookingRequest(
     @SerializedName("vehicle_id") val vehicleId: Int,

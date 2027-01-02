@@ -2,323 +2,171 @@ package com.example.parkwiseai.ui.screens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.parkwiseai.navigation.Screen
-import com.example.parkwiseai.ui.theme.DriverBadgeBg
-import com.example.parkwiseai.ui.theme.LimeGreen
-import com.example.parkwiseai.ui.theme.ParkWiseAITheme
-import com.example.parkwiseai.ui.theme.PrimaryBlue
-import com.example.parkwiseai.ui.theme.PrimaryNavy
-import com.example.parkwiseai.ui.theme.SubtitleLight
+import com.example.parkwiseai.ui.motion.rememberReducedMotion
+import com.example.parkwiseai.ui.splash.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val DeepNavyBottom = Color(0xFF0A1224)
-
-fun resolvePostSplashDestination(isAuthenticated: Boolean, role: String?): String {
+/**
+ * Pure post-splash destination resolver preserving all ParkWise AI routing rules:
+ * - Authenticated Officer -> Officer Dashboard
+ * - Authenticated Driver  -> Home Dashboard (with active session restored asynchronously)
+ * - First-time user       -> Onboarding 1
+ * - Returning signed-out  -> Welcome / Login flow
+ */
+fun resolvePostSplashDestination(
+    isAuthenticated: Boolean,
+    role: String?,
+    onboardingCompleted: Boolean = true
+): String {
     return when {
         isAuthenticated && role.equals("OFFICER", ignoreCase = true) -> Screen.GateDashboard.route
         isAuthenticated -> Screen.Home.route
+        !onboardingCompleted -> Screen.Onboarding1.route
         else -> Screen.Welcome.route
     }
 }
 
+/**
+ * ParkWise AI — Clean Automotive Studio Splash Screen.
+ *
+ * Keeps: ParkWise AI logo, plain subtitle, photorealistic sports coupe artwork,
+ * midnight navy studio background, purposeful headlight ignition, and simple 4dp loading bar.
+ * Removes: glowing blobs, sparkles/particles, promotional footer, bullet-separated marketing copy,
+ * unnecessary logo outlines/halos, and staggered entrance delays on static brand elements.
+ */
 @Composable
-fun SplashScreen(
+fun ParkWiseSplashScreen(
+    isReady: Boolean = true,
+    statusMessage: String = "Getting things ready...",
     onSplashFinished: () -> Unit,
-    splashDurationMillis: Long = 2000L
+    splashDurationMillis: Long = 1850L,
+    reducedMotionOverride: Boolean? = null
 ) {
     val latestOnFinished by rememberUpdatedState(onSplashFinished)
+    val systemReducedMotion = rememberReducedMotion()
+    val reducedMotion = reducedMotionOverride ?: systemReducedMotion
 
-    val logoScale = remember { Animatable(0.76f) }
-    val logoAlpha = remember { Animatable(0f) }
-    val textAlpha = remember { Animatable(0f) }
-    val textOffsetY = remember { Animatable(22f) }
-    val progress = remember { Animatable(0f) }
+    // Brand text and coupe display immediately; only headlight ignition & exit transition animate.
+    val drlProgress = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    val beamProgress = remember { Animatable(if (reducedMotion) 1f else 0f) }
+    val exitAlpha = remember { Animatable(1f) }
 
-    val pulseTransition = rememberInfiniteTransition(label = "splash_pulse")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.28f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse_scale"
-    )
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.34f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "pulse_alpha"
-    )
+    var minSequenceReached by remember { mutableStateOf(reducedMotion) }
+    var isCompleting by remember { mutableStateOf(false) }
+    var finishDispatched by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reducedMotion) {
+        if (reducedMotion) {
+            drlProgress.snapTo(1f)
+            beamProgress.snapTo(1f)
+            minSequenceReached = true
+            return@LaunchedEffect
+        }
+
+        val scaleFactor = (splashDurationMillis / 1850f).coerceIn(0.15f, 1.5f)
+        fun t(ms: Long): Int = (ms * scaleFactor).toInt().coerceAtLeast(1)
+        fun d(ms: Long): Long = (ms * scaleFactor).toLong().coerceAtLeast(0L)
+
+        // Purposeful LED headlight ignition sequence
         launch {
-            logoAlpha.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing)
-            )
+            delay(d(160))
+            drlProgress.animateTo(1f, tween(t(240), easing = FastOutSlowInEasing))
         }
         launch {
-            logoScale.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessLow
-                )
-            )
+            delay(d(320))
+            beamProgress.animateTo(1f, tween(t(300), easing = FastOutSlowInEasing))
         }
-        launch {
-            delay(220L)
-            launch {
-                textAlpha.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
-                )
-            }
-            launch {
-                textOffsetY.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(durationMillis = 480, easing = FastOutSlowInEasing)
-                )
-            }
-        }
-        launch {
-            progress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    durationMillis = (splashDurationMillis - 150L).coerceAtLeast(400L).toInt(),
-                    easing = FastOutSlowInEasing
-                )
-            )
-        }
+
         delay(splashDurationMillis)
-        latestOnFinished()
+        minSequenceReached = true
     }
 
-    Box(
+    // Smooth exit over dark navy once startup is ready
+    LaunchedEffect(isReady, minSequenceReached) {
+        if (isReady && minSequenceReached && !finishDispatched) {
+            finishDispatched = true
+            isCompleting = true
+            if (!reducedMotion) {
+                delay(180L)
+                exitAlpha.animateTo(0f, tween(210, easing = FastOutSlowInEasing))
+            }
+            latestOnFinished()
+        }
+    }
+
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(PrimaryNavy, PrimaryNavy, DeepNavyBottom)
-                )
-            )
+            .graphicsLayer { alpha = exitAlpha.value }
     ) {
-        // Ambient radial brand glow behind the emblem
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height * 0.43f)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        PrimaryBlue.copy(alpha = 0.28f),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = size.minDimension * 0.62f
-                ),
-                center = center,
-                radius = size.minDimension * 0.62f
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        LimeGreen.copy(alpha = 0.10f),
-                        Color.Transparent
-                    ),
-                    center = center,
-                    radius = size.minDimension * 0.34f
-                ),
-                center = center,
-                radius = size.minDimension * 0.34f
-            )
-        }
+        val isCompactWidth = maxWidth < 340.dp
+
+        VehicleStudioBackground(ambientAlpha = 1f)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(horizontal = 28.dp, vertical = 32.dp),
+                .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(0.70f))
 
-            // Animated brand emblem with radar pulse ring
+            AnimatedParkWiseLogo(
+                tagline = "Digital Parking & Permit Management",
+                compact = isCompactWidth
+            )
+
             Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(144.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(116.dp)
-                        .scale(pulseScale)
-                        .alpha(pulseAlpha)
-                        .border(
-                            width = 2.dp,
-                            color = LimeGreen,
-                            shape = CircleShape
-                        )
-                )
-
-                Box(
-                    modifier = Modifier
-                        .size(106.dp)
-                        .scale(logoScale.value)
-                        .alpha(logoAlpha.value)
-                        .background(
-                            color = DriverBadgeBg.copy(alpha = 0.55f),
-                            shape = RoundedCornerShape(30.dp)
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = LimeGreen.copy(alpha = 0.28f),
-                            shape = RoundedCornerShape(30.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(84.dp)
-                            .background(
-                                color = LimeGreen,
-                                shape = RoundedCornerShape(24.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "P",
-                            color = PrimaryNavy,
-                            fontSize = 48.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Brand wordmark and subtitle
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .alpha(textAlpha.value)
-                    .offset(y = textOffsetY.value.dp)
+                    .fillMaxWidth()
+                    .weight(1.9f),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = "ParkWise",
-                        color = Color.White,
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.8).sp
-                    )
-                    Text(
-                        text = " AI",
-                        color = LimeGreen,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "Smart Parking  •  Digital Permits  •  AI Gate Access",
-                    color = SubtitleLight,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 19.sp
+                CinematicVehicleReveal(
+                    vehicleAlpha = 1f,
+                    vehicleScale = 1f,
+                    drlProgress = drlProgress.value,
+                    beamProgress = beamProgress.value,
+                    shadowProgress = 1f
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1.15f))
+            AutomotiveLoadingIndicator(
+                statusMessage = statusMessage,
+                visibilityProgress = 1f,
+                isComplete = isCompleting,
+                reducedMotion = reducedMotion
+            )
 
-            // Bottom brand cadence & progress indicator
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.alpha(textAlpha.value)
-            ) {
-                Text(
-                    text = "BOOK    /    PARK    /    GO",
-                    color = LimeGreen,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Box(
-                    modifier = Modifier
-                        .width(148.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(DriverBadgeBg)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(progress.value.coerceIn(0f, 1f))
-                            .clip(RoundedCornerShape(50))
-                            .background(LimeGreen)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "Initializing smart parking...",
-                    color = SubtitleLight.copy(alpha = 0.72f),
-                    fontSize = 12.sp
-                )
-            }
+            Spacer(modifier = Modifier.weight(0.55f))
         }
     }
 }
 
-@Preview(showBackground = true)
+/**
+ * Backward-compatible entry point delegating to [ParkWiseSplashScreen].
+ */
 @Composable
-private fun SplashScreenPreview() {
-    ParkWiseAITheme {
-        SplashScreen(onSplashFinished = {})
-    }
+fun SplashScreen(
+    isReady: Boolean = true,
+    statusMessage: String = "Getting things ready...",
+    onSplashFinished: () -> Unit,
+    splashDurationMillis: Long = 1850L
+) {
+    ParkWiseSplashScreen(
+        isReady = isReady,
+        statusMessage = statusMessage,
+        onSplashFinished = onSplashFinished,
+        splashDurationMillis = splashDurationMillis
+    )
 }

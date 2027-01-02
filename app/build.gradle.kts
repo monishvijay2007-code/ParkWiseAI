@@ -80,6 +80,14 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.coil.compose)
 
+    // SplashScreen, ML Kit (QR + OCR), Maps (MapLibre), Location & Lottie
+    implementation(libs.androidx.core.splashscreen)
+    implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.lottie.compose)
+    implementation(libs.maplibre.android)
+    implementation(libs.play.services.location)
+
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

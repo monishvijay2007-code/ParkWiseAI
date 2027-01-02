@@ -26,7 +26,10 @@ data class AuthUiState(
     val serverUrl: String = RetrofitClient.getCurrentBaseUrl(),
     val isTestingServer: Boolean = false,
     val serverTestMessage: String? = null,
-    val serverTestSuccess: Boolean? = null
+    val serverTestSuccess: Boolean? = null,
+    val recoveryIdentifier: String = "",
+    val recoveryResetToken: String = "",
+    val demoOtpHint: String? = null
 )
 
 class AuthViewModel(
@@ -92,11 +95,7 @@ class AuthViewModel(
                 repository.checkServerHealth()
                     .onSuccess { msg ->
                         _uiState.update {
-                            it.copy(
-                                isTestingServer = false,
-                                serverTestMessage = msg,
-                                serverTestSuccess = true
-                            )
+                            it.copy(isTestingServer = false, serverTestMessage = msg, serverTestSuccess = true)
                         }
                     }
                     .onFailure { err ->
@@ -128,9 +127,11 @@ class AuthViewModel(
         }
     }
 
-    fun login(email: String, password: String, onSuccess: () -> Unit) {
-        if (!Validation.isValidEmail(email)) {
-            _uiState.update { it.copy(error = "Please enter a valid email address.") }
+    fun login(identifier: String, password: String, onSuccess: () -> Unit) {
+        val trimmed = identifier.trim()
+        val isPhone = trimmed.filter { it.isDigit() }.length >= 10
+        if (!Validation.isValidEmail(trimmed) && !isPhone) {
+            _uiState.update { it.copy(error = "Enter a valid email address or 10-digit mobile number.") }
             return
         }
         if (!Validation.isValidPassword(password)) {
@@ -139,7 +140,7 @@ class AuthViewModel(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            repository.login(email, password)
+            repository.login(trimmed, password)
                 .onSuccess { auth ->
                     _uiState.update {
                         it.copy(
@@ -158,7 +159,14 @@ class AuthViewModel(
         }
     }
 
-    fun register(fullName: String, email: String, password: String, confirmPassword: String, onSuccess: () -> Unit) {
+    fun register(
+        fullName: String,
+        email: String,
+        password: String,
+        confirmPassword: String,
+        phone: String = "",
+        onSuccess: () -> Unit
+    ) {
         if (!Validation.isValidFullName(fullName)) {
             _uiState.update { it.copy(error = "Please enter your full name.") }
             return
@@ -177,7 +185,7 @@ class AuthViewModel(
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
-            repository.register(fullName, email, password)
+            repository.register(fullName, email, password, phone = phone)
                 .onSuccess { auth ->
                     _uiState.update {
                         it.copy(
@@ -192,6 +200,86 @@ class AuthViewModel(
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(isLoading = false, error = err.message ?: "Registration failed") }
+                }
+        }
+    }
+
+    fun requestPasswordResetOtp(identifier: String, onSent: () -> Unit) {
+        val trimmed = identifier.trim()
+        val isPhone = trimmed.filter { it.isDigit() }.length >= 10
+        if (!Validation.isValidEmail(trimmed) && !isPhone) {
+            _uiState.update { it.copy(error = "Enter a valid registered email or mobile number.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            repository.forgotPassword(trimmed)
+                .onSuccess { resp ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            recoveryIdentifier = trimmed,
+                            demoOtpHint = resp.demoOtpHint,
+                            successMessage = "Verification code sent via ${resp.deliveryChannel}."
+                        )
+                    }
+                    onSent()
+                }
+                .onFailure { err ->
+                    _uiState.update { it.copy(isLoading = false, error = err.message) }
+                }
+        }
+    }
+
+    fun verifyOtp(otp: String, onVerified: () -> Unit) {
+        if (otp.length != 6 || !otp.all { it.isDigit() }) {
+            _uiState.update { it.copy(error = "Enter the complete 6-digit verification code.") }
+            return
+        }
+        val identifier = _uiState.value.recoveryIdentifier
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            repository.verifyOtp(identifier, otp)
+                .onSuccess { resp ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            recoveryResetToken = resp.resetToken,
+                            successMessage = "OTP verified."
+                        )
+                    }
+                    onVerified()
+                }
+                .onFailure { err ->
+                    _uiState.update { it.copy(isLoading = false, error = err.message) }
+                }
+        }
+    }
+
+    fun resetPassword(newPassword: String, confirmPassword: String, onSuccess: () -> Unit) {
+        if (newPassword.length < 8) {
+            _uiState.update { it.copy(error = "Password must be at least 8 characters.") }
+            return
+        }
+        if (newPassword != confirmPassword) {
+            _uiState.update { it.copy(error = "Passwords do not match.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            repository.resetPassword(
+                identifier = _uiState.value.recoveryIdentifier,
+                resetToken = _uiState.value.recoveryResetToken,
+                newPassword = newPassword
+            )
+                .onSuccess { msg ->
+                    _uiState.update {
+                        it.copy(isLoading = false, successMessage = msg, recoveryResetToken = "")
+                    }
+                    onSuccess()
+                }
+                .onFailure { err ->
+                    _uiState.update { it.copy(isLoading = false, error = err.message) }
                 }
         }
     }
@@ -261,10 +349,24 @@ class AuthViewModel(
         }
     }
 
+    fun deleteAccount(onComplete: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            repository.deleteAccount()
+                .onSuccess {
+                    _uiState.value = AuthUiState(serverUrl = RetrofitClient.getCurrentBaseUrl())
+                    onComplete()
+                }
+                .onFailure { err ->
+                    _uiState.update { it.copy(isLoading = false, error = err.message) }
+                }
+        }
+    }
+
     fun logout(onComplete: () -> Unit) {
         viewModelScope.launch {
             repository.logout()
-            _uiState.value = AuthUiState()
+            _uiState.value = AuthUiState(serverUrl = RetrofitClient.getCurrentBaseUrl())
             onComplete()
         }
     }

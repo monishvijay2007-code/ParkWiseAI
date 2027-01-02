@@ -5,7 +5,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 from extensions import db
 from models import (
     Booking, Notification, ParkingLocation, ParkingOffer,
-    ParkingSlot, Payment, Vehicle, WaitingQueue
+    ParkingSession, ParkingSlot, Payment, Permit, Vehicle, WaitingQueue
 )
 
 booking_bp = Blueprint("bookings", __name__)
@@ -148,28 +148,147 @@ def get_booking(booking_id: int):
 @jwt_required()
 def cancel_booking(booking_id: int):
     uid = int(get_jwt_identity())
+    data = request.get_json(silent=True) or {}
+    if data.get("confirmed") is False:
+        return jsonify({"success": False, "error": "Explicit cancellation confirmation is required."}), 400
+
+    # Acquire row lock inside transaction to guarantee idempotency & prevent concurrent double-cancels
+    booking = Booking.query.filter_by(id=booking_id, user_id=uid).with_for_update().first()
+    if not booking:
+        return jsonify({"success": False, "error": "Booking not found."}), 404
+
+    # Idempotent cancellation: already-cancelled bookings return the existing persisted record cleanly
+    if booking.status == "CANCELLED":
+        payload = booking.to_dict()
+        payload["already_cancelled"] = True
+        return jsonify({"success": True, "message": "Booking already cancelled", "data": payload}), 200
+
+    if booking.status not in ("UPCOMING", "ACTIVE"):
+        return jsonify({
+            "success": False,
+            "error": f"Cannot cancel a booking with status {booking.status}. Only UPCOMING or ACTIVE bookings are eligible."
+        }), 400
+
+    try:
+        total = float(booking.total_amount or 0.0)
+        if booking.status == "UPCOMING":
+            refund = round(total, 2)
+            fee = 0.0
+        else:
+            refund = round(total * 0.5, 2)
+            fee = round(max(0.0, total - refund), 2)
+
+        now_utc = datetime.utcnow()
+        booking.status = "CANCELLED"
+        booking.cancellation_reason = (data.get("reason") or "Cancelled by driver").strip()[:255]
+        booking.refund_amount = refund
+        booking.cancellation_fee = fee
+        booking.cancelled_at = now_utc
+
+        # Transactionally release reserved parking slot and notify waiting queue if applicable
+        slot = ParkingSlot.query.filter_by(id=booking.slot_id).with_for_update().first()
+        if slot and slot.reservation_status == "RESERVED":
+            slot.reservation_status = "OPEN"
+            _trigger_queue_offer_for_slot(slot)
+
+        # Invalidate corresponding QR permits tied to this booking so cancelled passes fail gate verification
+        linked_permits = Permit.query.filter_by(booking_id=booking.id, user_id=uid).all()
+        if not linked_permits and slot:
+            linked_permits = Permit.query.filter_by(
+                booking_id=None,
+                user_id=uid,
+                location_id=booking.location_id,
+                vehicle_id=booking.vehicle_id,
+                slot_code=slot.slot_code,
+                status="ACTIVE",
+            ).all()
+        for permit in linked_permits:
+            if permit.status in ("ACTIVE", "PENDING"):
+                permit.status = "CANCELLED"
+
+        # Close any active parking session linked to this booking
+        active_sessions = ParkingSession.query.filter_by(booking_id=booking.id, status="ACTIVE").all()
+        for session in active_sessions:
+            session.status = "CANCELLED"
+            session.actual_exit_time = now_utc
+
+        # Deduplicated audit notification
+        dedup_key = f"booking_cancel_{booking.id}"
+        existing_notif = Notification.query.filter_by(user_id=uid, dedup_key=dedup_key).first()
+        if not existing_notif:
+            db.session.add(
+                Notification(
+                    user_id=uid,
+                    title="Booking Cancelled",
+                    message=(
+                        f"Reservation {booking.booking_reference} cancelled "
+                        f"(refund ₹{int(round(refund))}, fee ₹{int(round(fee))}). "
+                        "Slot released and QR permit invalidated."
+                    ),
+                    category="BOOKING",
+                    dedup_key=dedup_key,
+                )
+            )
+
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+
+    payload = booking.to_dict()
+    payload["already_cancelled"] = False
+    return jsonify({"success": True, "message": "Booking cancelled", "data": payload}), 200
+
+
+@booking_bp.route("/api/bookings/<int:booking_id>/extend", methods=["POST"])
+@jwt_required()
+def extend_booking(booking_id: int):
+    uid = int(get_jwt_identity())
+    data = request.get_json(silent=True) or {}
+    additional_minutes = max(30, int(data.get("additional_minutes") or 60))
+    payment_method = (data.get("payment_method") or "UPI (Demo Checkout)").strip()
+
     booking = Booking.query.filter_by(id=booking_id, user_id=uid).first()
     if not booking:
         return jsonify({"success": False, "error": "Booking not found."}), 404
     if booking.status not in ("UPCOMING", "ACTIVE"):
-        return jsonify({"success": False, "error": "Only upcoming or active bookings can be cancelled."}), 400
+        return jsonify({"success": False, "error": "Only active or upcoming sessions can be extended."}), 400
 
-    booking.status = "CANCELLED"
     slot = db.session.get(ParkingSlot, booking.slot_id)
-    if slot:
-        slot.reservation_status = "OPEN"
-        _trigger_queue_offer_for_slot(slot)
+    hourly_rate = float(slot.hourly_rate) if slot else 40.0
+    extra_amount = round(hourly_rate * (additional_minutes / 60.0), 2)
 
+    try:
+        base_end = datetime.strptime(f"{booking.booking_date} {booking.end_time}", "%Y-%m-%d %H:%M")
+    except Exception:
+        base_end = datetime.utcnow() + timedelta(hours=1)
+    new_end = base_end + timedelta(minutes=additional_minutes)
+
+    booking.end_time = new_end.strftime("%H:%M")
+    booking.duration_hours = booking.duration_hours + max(1, additional_minutes // 60)
+    booking.total_amount = round(float(booking.total_amount) + extra_amount, 2)
+
+    db.session.add(
+        Payment(
+            booking_id=booking.id,
+            user_id=uid,
+            transaction_ref=f"EXT-{uuid.uuid4().hex[:8].upper()}",
+            amount=extra_amount,
+            payment_method=payment_method,
+            status="SUCCESS",
+            is_simulated=True,
+        )
+    )
     db.session.add(
         Notification(
             user_id=uid,
-            title="Booking Cancelled",
-            message=f"Reservation {booking.booking_reference} has been cancelled and the slot released.",
-            category="BOOKING",
+            title="Parking Session Extended",
+            message=f"Booking {booking.booking_reference} extended by {additional_minutes} mins until {booking.end_time}.",
+            category="SESSION",
         )
     )
     db.session.commit()
-    return jsonify({"success": True, "message": "Booking cancelled", "data": booking.to_dict()}), 200
+    return jsonify({"success": True, "message": "Booking extended", "data": booking.to_dict()}), 200
 
 
 # ---------------- VIRTUAL WAITING QUEUE ---------------- #

@@ -1,114 +1,98 @@
 package com.example.parkwiseai.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.parkwiseai.ui.theme.*
+import com.example.parkwiseai.ui.components.ParkWiseFloatingNavigationBar
+import com.example.parkwiseai.ui.components.ParkWiseNavItem
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 
 data class BottomNavItem(
     val label: String,
     val route: String,
-    val icon: ImageVector
-)
-
-val driverBottomNavItems = listOf(
-    BottomNavItem("Home", Screen.Home.route, Icons.Default.Home),
-    BottomNavItem("Find", Screen.FindParking.route, Icons.Default.Search),
-    BottomNavItem("Permits", Screen.MyPermits.route, Icons.Default.QrCode2),
-    BottomNavItem("Bookings", Screen.MyBookings.route, Icons.Default.CalendarMonth),
-    BottomNavItem("Profile", Screen.Profile.route, Icons.Default.Person)
-)
-
-val securityBottomNavItems = listOf(
-    BottomNavItem("Desk", Screen.GateDashboard.route, Icons.Default.Dashboard),
-    BottomNavItem("Scan", Screen.ScanPermit.route, Icons.Default.QrCodeScanner),
-    BottomNavItem("Review", Screen.ReviewAlert.route, Icons.Default.WarningAmber),
-    BottomNavItem("Exit", "officer_logout", Icons.Default.Logout)
+    val icon: ImageVector,
+    val isCenterProminent: Boolean = false
 )
 
 @Composable
 fun DriverBottomNavigationBar(
     currentRoute: String?,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    onHomeReselected: () -> Unit = {}
 ) {
-    NavigationBar(
-        containerColor = PureWhite,
-        tonalElevation = 6.dp
-    ) {
-        driverBottomNavItems.forEach { item ->
-            val selected = currentRoute == item.route
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onNavigate(item.route) },
-                icon = {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.label
-                    )
-                },
-                label = {
-                    Text(
-                        text = item.label,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = PrimaryBlue,
-                    selectedTextColor = PrimaryBlue,
-                    indicatorColor = LightPurple,
-                    unselectedIconColor = SecondaryText,
-                    unselectedTextColor = SecondaryText
-                )
-            )
-        }
+    val strings = ParkWiseTheme.strings
+
+    val items = listOf(
+        ParkWiseNavItem(Screen.Home.route, strings.navHome, Icons.Rounded.Home),
+        ParkWiseNavItem(Screen.FindParking.route, strings.navExplore, Icons.Rounded.Explore),
+        ParkWiseNavItem(Screen.QRPermit.route, strings.navQrPass, Icons.Rounded.QrCode2),
+        ParkWiseNavItem(Screen.MyBookings.route, strings.navBookings, Icons.Rounded.CalendarMonth),
+        ParkWiseNavItem(Screen.Profile.route, strings.navProfile, Icons.Rounded.Person)
+    )
+
+    val selectedIndex = when (currentRoute) {
+        Screen.Home.route -> 0
+        Screen.FindParking.route -> 1
+        Screen.QRPermit.route, Screen.MyPermits.route -> 2
+        Screen.MyBookings.route -> 3
+        Screen.Profile.route -> 4
+        else -> 0
     }
+
+    ParkWiseFloatingNavigationBar(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = { item -> onNavigate(item.id) },
+        onReselect = { item ->
+            if (item.id == Screen.Home.route) {
+                onHomeReselected()
+            }
+        }
+    )
 }
 
 @Composable
 fun SecurityBottomNavigationBar(
     currentRoute: String?,
     onNavigate: (String) -> Unit,
-    onExitOfficer: () -> Unit
+    @Suppress("UNUSED_PARAMETER") onExitOfficer: () -> Unit = {}
 ) {
-    NavigationBar(
-        containerColor = PrimaryNavy,
-        tonalElevation = 6.dp
-    ) {
-        securityBottomNavItems.forEach { item ->
-            val selected = currentRoute == item.route
-            NavigationBarItem(
-                selected = selected,
-                onClick = {
-                    if (item.route == "officer_logout") onExitOfficer()
-                    else onNavigate(item.route)
-                },
-                icon = {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.label
-                    )
-                },
-                label = {
-                    Text(
-                        text = item.label,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = PrimaryNavy,
-                    selectedTextColor = LimeGreen,
-                    indicatorColor = LimeGreen,
-                    unselectedIconColor = SubtitleLight,
-                    unselectedTextColor = SubtitleLight
-                )
-            )
-        }
+    val strings = ParkWiseTheme.strings
+
+    val items = listOf(
+        ParkWiseNavItem(Screen.GateDashboard.route, strings.navDashboard, Icons.Rounded.Dashboard),
+        ParkWiseNavItem(Screen.ScanPermit.route, strings.navScanner, Icons.Rounded.QrCodeScanner, subtleLimeAccent = true),
+        ParkWiseNavItem(Screen.ReviewAlert.route, strings.navAlerts, Icons.Rounded.WarningAmber),
+        ParkWiseNavItem(Screen.OfficerAccount.route, strings.navAccount, Icons.Rounded.Badge)
+    )
+
+    val selectedIndex = when (currentRoute) {
+        Screen.GateDashboard.route -> 0
+        Screen.ScanPermit.route -> 1
+        Screen.ReviewAlert.route -> 2
+        Screen.OfficerAccount.route -> 3
+        else -> 0
+    }
+
+    ParkWiseFloatingNavigationBar(
+        items = items,
+        selectedIndex = selectedIndex,
+        onSelect = { item -> onNavigate(item.id) }
+    )
+}
+
+@Composable
+fun ParkWiseBottomBar(
+    isOfficer: Boolean,
+    currentRoute: String?,
+    onNavigate: (String) -> Unit,
+    onHomeReselected: () -> Unit = {},
+    onExitOfficer: () -> Unit = {}
+) {
+    if (isOfficer) {
+        SecurityBottomNavigationBar(currentRoute, onNavigate, onExitOfficer)
+    } else {
+        DriverBottomNavigationBar(currentRoute, onNavigate, onHomeReselected)
     }
 }

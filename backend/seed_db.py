@@ -38,15 +38,20 @@ def seed_database(qr_secret: str = "dev-parkwise-qr-hmac-key"):
         db.session.add(Organization(id=oid, name=name, code=code, city=city, contact_email=email))
         db.session.add(ParkingRule(organization_id=oid, auto_approve_monthly=(oid in (2, 5))))
 
-    # 3. Parking Locations (4 primary demo + 6 additional)
+    # 3. Parking Locations (10 verified Chennai hubs with entrance coordinates)
     locations_data = [
-        (1, 1, "City Mall", "45 Anna Salai, Teynampet, Chennai", "Chennai", 40.0, 15.0, 0.8, "Gate A - North Lobby"),
-        (2, 2, "Metro Plaza", "128 Poonamallee High Rd, Chennai", "Chennai", 30.0, 12.0, 1.4, "Gate B - Metro Concourse"),
-        (3, 3, "Marina Centre", "19 Kamarajar Salai, Marina, Chennai", "Chennai", 50.0, 20.0, 2.1, "Beachfront Gate 1"),
-        (4, 4, "Central Station", "1 EVR Periyar Salai, Park Town, Chennai", "Chennai", 35.0, 10.0, 2.9, "Platform 1 West Gate"),
-        (5, 5, "OMR Tech Park", "200 Old Mahabalipuram Rd, Sholinganallur", "Chennai", 45.0, 15.0, 4.5, "Tower B Basement Gate"),
+        (1, 1, "Phoenix Marketcity, Chennai", "142 Velachery Main Rd, Velachery, Chennai", "Chennai", 50.0, 20.0, 1.1, "Gate 2 - Courtyard Atrium", 12.9915, 80.2167, 12.9908, 80.2161, True, False),
+        (2, 2, "VR Chennai", "100 Feet Rd, Anna Nagar West, Chennai", "Chennai", 45.0, 15.0, 2.3, "Gate A - West Boulevard", 13.0802, 80.1972, 13.0796, 80.1966, True, False),
+        (3, 3, "Marina Beach", "Kamarajar Salai, Marina Beachfront, Chennai", "Chennai", 30.0, 10.0, 3.4, "Lighthouse North Gate", 13.0500, 80.2824, 13.0496, 80.2816, False, True),
+        (4, 4, "Chennai Central", "EVR Periyar Salai, Park Town, Chennai", "Chennai", 35.0, 12.0, 4.0, "Platform 1 West Concourse", 13.0827, 80.2750, 13.0820, 80.2742, True, True),
+        (5, 5, "Anna Nagar", "2nd Avenue Tower Park Plaza, Anna Nagar, Chennai", "Chennai", 30.0, 10.0, 2.8, "Tower Park Gate 1", 13.0850, 80.2101, 13.0844, 80.2105, True, False),
+        (6, 1, "T Nagar", "Sir Thyagaraya Rd, Pondy Bazaar MLCP, T. Nagar, Chennai", "Chennai", 40.0, 15.0, 1.9, "Panagal Park Gate B", 13.0418, 80.2341, 13.0413, 80.2337, True, False),
+        (7, 2, "Velachery", "100 Feet Bypass Rd, Vijayanagar Hub, Velachery, Chennai", "Chennai", 25.0, 10.0, 1.6, "Bypass East Gate", 12.9815, 80.2180, 12.9810, 80.2185, True, True),
+        (8, 5, "Saveetha University", "Saveetha Nagar, Thandalam, NH48, Chennai", "Chennai", 20.0, 10.0, 6.2, "Academic Block Main Gate", 13.0273, 80.0165, 13.0265, 80.0172, True, False),
+        (9, 4, "Chennai Airport", "GST Road, Meenambakkam Multi-Level AeroHub, Chennai", "Chennai", 60.0, 25.0, 11.4, "Terminal T1 AeroHub Gate", 12.9941, 80.1709, 12.9906, 80.1687, True, True),
+        (10, 2, "Koyambedu", "CMBT Transit Parking Complex, Koyambedu, Chennai", "Chennai", 30.0, 10.0, 5.8, "CMBT Metro West Gate", 13.0694, 80.1948, 13.0683, 80.1959, True, True),
     ]
-    for lid, oid, name, addr, city, rate, tw_rate, dist, gate in locations_data:
+    for lid, oid, name, addr, city, rate, tw_rate, dist, gate, lat, lng, elat, elng, covered, open24 in locations_data:
         db.session.add(
             ParkingLocation(
                 id=lid,
@@ -54,24 +59,38 @@ def seed_database(qr_secret: str = "dev-parkwise-qr-hmac-key"):
                 name=name,
                 address=addr,
                 city=city,
+                operating_hours="Open 24 Hours" if open24 else "06:00 AM - 11:30 PM",
+                opening_time="00:00" if open24 else "06:00",
+                closing_time="23:59" if open24 else "23:30",
                 hourly_rate=rate,
                 two_wheeler_rate=tw_rate,
-                total_capacity=24,
+                total_capacity=60,
                 distance_km=dist,
                 nearest_entrance=gate,
+                latitude=lat,
+                longitude=lng,
+                entrance_latitude=elat,
+                entrance_longitude=elng,
+                is_covered=covered,
+                is_24_hours=open24,
             )
         )
     db.session.flush()
 
-    # Floors & Slots (12 slots on Level 1: A01-A12, 12 slots on Level 2: B01-B12 per location)
-    for lid, _, _, _, _, rate, tw_rate, _, _ in locations_data:
-        f1 = ParkingFloor(location_id=lid, floor_name="Level 1", floor_order=1)
-        f2 = ParkingFloor(location_id=lid, floor_name="Level 2", floor_order=2)
-        db.session.add_all([f1, f2])
+    # Floors & Slots (B2, B1, G, L1, L2 — 12 slots per floor)
+    for lid, _, _, _, _, rate, tw_rate, _, _, _, _, _, _, _, _ in locations_data:
+        floor_defs = [
+            (ParkingFloor(location_id=lid, floor_name="B2", floor_order=1), "B2"),
+            (ParkingFloor(location_id=lid, floor_name="B1", floor_order=2), "B1"),
+            (ParkingFloor(location_id=lid, floor_name="G", floor_order=3), "G"),
+            (ParkingFloor(location_id=lid, floor_name="L1", floor_order=4), "L1"),
+            (ParkingFloor(location_id=lid, floor_name="L2", floor_order=5), "L2"),
+        ]
+        db.session.add_all([f for f, _ in floor_defs])
         db.session.flush()
-        for idx in range(1, 13):
-            for floor_obj, prefix in [(f1, "A"), (f2, "B")]:
-                code = f"{prefix}{idx:02d}"
+        for floor_obj, prefix in floor_defs:
+            for idx in range(1, 13):
+                code = f"{prefix}-{idx:02d}"
                 stype = "PRIORITY" if idx == 1 else ("EV" if idx == 2 else ("TWO_WHEELER" if idx >= 10 else "CAR"))
                 pstat = "OCCUPIED" if idx in (3, 7) else "AVAILABLE"
                 rstat = "RESERVED" if idx == 4 else "OPEN"
@@ -121,19 +140,19 @@ def seed_database(qr_secret: str = "dev-parkwise-qr-hmac-key"):
     db.session.flush()
 
     # 6. Demo Booking & Active Signed QR Permit
-    slot_a05 = ParkingSlot.query.filter_by(location_id=1, slot_code="A05").first()
+    slot_b1_05 = ParkingSlot.query.filter_by(location_id=1, slot_code="B1-05").first() or ParkingSlot.query.filter_by(location_id=1).first()
     now = datetime.utcnow()
     booking = Booking(
         booking_reference="PW-2026-0001",
         user_id=demo_user.id,
         vehicle_id=v1.id,
         location_id=1,
-        slot_id=slot_a05.id,
+        slot_id=slot_b1_05.id,
         booking_date=now.strftime("%Y-%m-%d"),
         start_time=now.strftime("%H:%M"),
         end_time=(now + timedelta(hours=3)).strftime("%H:%M"),
         duration_hours=3,
-        total_amount=125.0,
+        total_amount=155.0,
         payment_method="UPI (Simulated)",
         status="ACTIVE",
     )
@@ -148,9 +167,9 @@ def seed_database(qr_secret: str = "dev-parkwise-qr-hmac-key"):
         booking_id=booking.id,
         vehicle_id=v1.id,
         location_id=1,
-        slot_code="A05",
-        floor_name="Level 1",
-        gate_number="Gate A - North Lobby",
+        slot_code=slot_b1_05.slot_code,
+        floor_name="B1",
+        gate_number="Gate 2 - Courtyard Atrium",
         permit_type="Daily",
         valid_from=now,
         valid_until=valid_until,
@@ -159,7 +178,7 @@ def seed_database(qr_secret: str = "dev-parkwise-qr-hmac-key"):
     db.session.add(permit)
     db.session.flush()
 
-    raw_payload = f"PARKWISE|{permit.permit_code}|{v1.registration_number}|A05|{valid_until.isoformat()}"
+    raw_payload = f"PARKWISE|{permit.permit_code}|{v1.registration_number}|{slot_b1_05.slot_code}|{valid_until.isoformat()}"
     sig = sign_qr_payload(raw_payload, qr_secret)
     db.session.add(QRPermit(permit_id=permit.id, qr_payload=f"{raw_payload}|{sig}", signature=sig))
 

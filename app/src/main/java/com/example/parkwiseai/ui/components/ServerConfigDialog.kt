@@ -7,7 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.parkwiseai.ui.theme.*
+import com.example.parkwiseai.ui.theme.ParkWiseDimens
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 import com.example.parkwiseai.utils.Constants
 
 @Composable
@@ -20,15 +21,18 @@ fun ServerConfigDialog(
     onResetDefault: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = ParkWiseTheme.colors
     var urlInput by remember(currentUrl) { mutableStateOf(currentUrl) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = ParkWiseDimens.CardShape,
+        containerColor = colors.cardBackground,
         title = {
             Text(
                 text = "ParkWise Server URL",
                 fontWeight = FontWeight.Bold,
-                color = PrimaryNavy
+                color = colors.primaryText
             )
         },
         text = {
@@ -36,7 +40,7 @@ fun ServerConfigDialog(
                 Text(
                     text = "Physical USB devices use 127.0.0.1:5000 (with adb reverse tcp:5000 tcp:5000). Emulators use 10.0.2.2:5000. On Wi-Fi, enter your PC's local IP.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = SecondaryText
+                    color = colors.secondaryText
                 )
 
                 OutlinedTextField(
@@ -75,19 +79,19 @@ fun ServerConfigDialog(
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = PrimaryBlue
+                            color = colors.primaryBlue
                         )
                         Text(
                             text = "Checking /api/health...",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PrimaryBlue
+                            color = colors.primaryBlue
                         )
                     }
                 } else if (testMessage != null) {
                     Text(
                         text = testMessage,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (testSuccess == true) SuccessGreen else ErrorRed,
+                        color = if (testSuccess == true) colors.success else colors.error,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -98,7 +102,7 @@ fun ServerConfigDialog(
                 onClick = { onSaveAndTest(urlInput) },
                 enabled = !isTesting
             ) {
-                Text("Test & Save", color = PrimaryBlue, fontWeight = FontWeight.Bold)
+                Text("Test & Save", color = colors.primaryBlue, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -110,13 +114,12 @@ fun ServerConfigDialog(
                     },
                     enabled = !isTesting
                 ) {
-                    Text("Reset", color = SecondaryText)
+                    Text("Reset", color = colors.secondaryText)
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Close", color = PrimaryNavy)
+                    Text("Close", color = colors.primaryText)
                 }
             }
-        },
-        containerColor = PureWhite
+        }
     )
 }

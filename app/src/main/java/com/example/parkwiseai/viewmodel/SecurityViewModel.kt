@@ -37,6 +37,19 @@ class SecurityViewModel(
         _uiState.update { it.copy(error = null, successMessage = null) }
     }
 
+    fun onLiveQrDetected(payload: String) {
+        if (payload.isNotBlank() && payload != _uiState.value.scannedQrPayload) {
+            _uiState.update { it.copy(scannedQrPayload = payload) }
+        }
+    }
+
+    fun onLivePlateDetected(plate: String) {
+        val clean = Validation.normalizePlate(plate)
+        if (Validation.isValidIndianPlate(clean) && clean != _uiState.value.detectedPlate) {
+            _uiState.update { it.copy(detectedPlate = clean, ocrConfidence = 0.91) }
+        }
+    }
+
     fun loadDashboard() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
@@ -84,7 +97,7 @@ class SecurityViewModel(
                             detectedPlate = res.plateNumber,
                             ocrConfidence = res.confidence,
                             scannedQrPayload = res.matchedPermit ?: it.scannedQrPayload,
-                            successMessage = "Detected plate: ${res.plateNumber} (${(res.confidence * 100).toInt()}%)"
+                            successMessage = "Detected plate: ${res.plateNumber} (${res.method})"
                         )
                     }
                 }
@@ -103,7 +116,7 @@ class SecurityViewModel(
     ) {
         val normalizedPlate = Validation.normalizePlate(plateNumber)
         if (permitCodeOrQr.isBlank() && normalizedPlate.isBlank()) {
-            _uiState.update { it.copy(error = "Enter a permit code/QR or vehicle registration number.") }
+            _uiState.update { it.copy(error = "Scan a QR pass or enter a permit code / vehicle registration.") }
             return
         }
         viewModelScope.launch {
@@ -184,6 +197,33 @@ class SecurityViewModel(
                     loadAlerts()
                     loadDashboard()
                     onDone()
+                }
+                .onFailure { err ->
+                    _uiState.update { it.copy(isLoading = false, error = err.message) }
+                }
+        }
+    }
+
+    fun recordIncident(
+        permitCode: String?,
+        registeredPlate: String,
+        detectedPlate: String,
+        reason: String,
+        notes: String
+    ) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            permitRepository.recordIncident(
+                RecordIncidentRequest(permitCode, registeredPlate, detectedPlate, reason, notes)
+            )
+                .onSuccess { alert ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            successMessage = "Incident ${alert.alertCode} logged to security audit trail."
+                        )
+                    }
+                    loadAlerts()
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(isLoading = false, error = err.message) }

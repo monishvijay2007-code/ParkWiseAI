@@ -31,6 +31,8 @@ object DateTimeUtils {
         time24
     }
 
+    fun remainingSecondsUntil(endTimeIso: String?): Long = remainingSecondsFromIso(endTimeIso)
+
     fun remainingSecondsFromIso(endTimeIso: String?): Long {
         if (endTimeIso.isNullOrBlank()) return 0L
         return try {

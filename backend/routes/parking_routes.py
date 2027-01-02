@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request
+from flask_jwt_extended import get_jwt_identity, jwt_required
 from extensions import db
-from models import ParkingFloor, ParkingLocation, ParkingSlot
+from models import FavoriteLocation, ParkingFloor, ParkingLocation, ParkingReview, ParkingSlot
 
 parking_bp = Blueprint("parking", __name__)
 
@@ -73,3 +74,73 @@ def get_parking_availability():
             "locations": summary,
         },
     }), 200
+
+
+@parking_bp.route("/api/favorites", methods=["GET"])
+@jwt_required()
+def get_favorites():
+    uid = int(get_jwt_identity())
+    favs = FavoriteLocation.query.filter_by(user_id=uid).all()
+    return jsonify({"success": True, "data": [f.location_id for f in favs]}), 200
+
+
+@parking_bp.route("/api/favorites/<int:location_id>", methods=["POST"])
+@jwt_required()
+def add_favorite(location_id: int):
+    uid = int(get_jwt_identity())
+    if not FavoriteLocation.query.filter_by(user_id=uid, location_id=location_id).first():
+        db.session.add(FavoriteLocation(user_id=uid, location_id=location_id))
+        db.session.commit()
+    return jsonify({"success": True, "message": "Added to saved parking", "data": {"location_id": location_id}}), 201
+
+
+@parking_bp.route("/api/favorites/<int:location_id>", methods=["DELETE"])
+@jwt_required()
+def remove_favorite(location_id: int):
+    uid = int(get_jwt_identity())
+    FavoriteLocation.query.filter_by(user_id=uid, location_id=location_id).delete()
+    db.session.commit()
+    return jsonify({"success": True, "message": "Removed from saved parking", "data": {}}), 200
+
+
+@parking_bp.route("/api/reviews", methods=["GET"])
+def get_reviews():
+    location_id = request.args.get("location_id", type=int)
+    q = ParkingReview.query
+    if location_id:
+        q = q.filter_by(location_id=location_id)
+    reviews = q.order_by(ParkingReview.id.desc()).limit(50).all()
+    return jsonify({"success": True, "data": [r.to_dict() for r in reviews]}), 200
+
+
+@parking_bp.route("/api/reviews", methods=["POST"])
+@jwt_required()
+def submit_review():
+    uid = int(get_jwt_identity())
+    data = request.get_json(silent=True) or {}
+    loc_id = int(data.get("location_id") or 1)
+    overall = max(1, min(5, int(data.get("overall_rating") or 5)))
+
+    review = ParkingReview(
+        location_id=loc_id,
+        user_id=uid,
+        booking_id=data.get("booking_id"),
+        overall_rating=overall,
+        cleanliness=max(1, min(5, int(data.get("cleanliness") or overall))),
+        safety=max(1, min(5, int(data.get("safety") or overall))),
+        accessibility=max(1, min(5, int(data.get("accessibility") or overall))),
+        value_for_money=max(1, min(5, int(data.get("value_for_money") or overall))),
+        comment=(data.get("comment") or "").strip(),
+    )
+    db.session.add(review)
+    db.session.flush()
+
+    loc = db.session.get(ParkingLocation, loc_id)
+    if loc:
+        all_ratings = [r.overall_rating for r in ParkingReview.query.filter_by(location_id=loc_id).all()]
+        if all_ratings:
+            loc.rating = round(sum(all_ratings) / len(all_ratings), 2)
+            loc.review_count = len(all_ratings)
+
+    db.session.commit()
+    return jsonify({"success": True, "message": "Review published", "data": review.to_dict()}), 201

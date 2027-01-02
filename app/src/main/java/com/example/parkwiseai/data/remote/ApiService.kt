@@ -31,6 +31,18 @@ interface ApiService {
     @POST("api/change-password")
     suspend fun changePassword(@Body request: ChangePasswordRequest): Response<ApiResponse<Map<String, Any>>>
 
+    @POST("api/forgot-password")
+    suspend fun forgotPassword(@Body request: ForgotPasswordRequest): Response<ApiResponse<ForgotPasswordResponse>>
+
+    @POST("api/verify-otp")
+    suspend fun verifyOtp(@Body request: VerifyOtpRequest): Response<ApiResponse<VerifyOtpResponse>>
+
+    @POST("api/reset-password")
+    suspend fun resetPassword(@Body request: ResetPasswordRequest): Response<ApiResponse<Map<String, Any>>>
+
+    @DELETE("api/account")
+    suspend fun deleteAccount(): Response<ApiResponse<Map<String, Any>>>
+
     // Vehicles
     @POST("api/vehicles")
     suspend fun addVehicle(@Body request: VehicleRequest): Response<ApiResponse<Vehicle>>
@@ -64,6 +76,85 @@ interface ApiService {
     @GET("api/parking-availability")
     suspend fun getParkingAvailability(): Response<ApiResponse<Map<String, Any>>>
 
+    // Geospatial & Live Map Endpoints
+    @GET("api/parking/nearby")
+    suspend fun getNearbyParking(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double,
+        @Query("radius") radiusKm: Double = 10.0,
+        @Query("sort") sort: String = "NEAREST",
+        @Query("vehicle_type") vehicleType: String? = null,
+        @Query("ev_only") evOnly: Boolean? = null
+    ): Response<ApiResponse<List<ParkingLocation>>>
+
+    @GET("api/parking/{id}/availability")
+    suspend fun getParkingLiveAvailability(@Path("id") id: Int): Response<ApiResponse<LiveAvailabilitySnapshot>>
+
+    @GET("api/parking/recommendations")
+    suspend fun getMapRecommendations(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double,
+        @Query("vehicle_type") vehicleType: String = "Car",
+        @Query("preference") preference: String = "BALANCED"
+    ): Response<ApiResponse<List<ParkingLocation>>>
+
+    @GET("api/maps/geocode")
+    suspend fun geocodeLocation(@Query("q") query: String): Response<ApiResponse<List<GeocodingResult>>>
+
+    @GET("api/maps/reverse-geocode")
+    suspend fun reverseGeocode(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double
+    ): Response<ApiResponse<GeocodingResult>>
+
+    @GET("api/maps/route")
+    suspend fun getMapRoute(
+        @Query("from_lat") fromLat: Double,
+        @Query("from_lng") fromLng: Double,
+        @Query("to_lat") toLat: Double,
+        @Query("to_lng") toLng: Double,
+        @Query("profile") profile: String = "driving"
+    ): Response<ApiResponse<RoutePreview>>
+
+    // ParkWise AI 3.0 — Overpass EV Charging, Fuel & Vehicle Service Stations
+    @GET("api/map/nearby")
+    suspend fun getMapNearbyStations(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double,
+        @Query("radius") radiusMetres: Int = 5000,
+        @Query("category") category: String? = null,
+        @Query("fuel_type") fuelType: String? = null,
+        @Query("connector_type") connectorType: String? = null
+    ): Response<ApiResponse<NearbyStationsResponse>>
+
+    @GET("api/map/ev-charging")
+    suspend fun getMapEvCharging(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double,
+        @Query("radius") radiusMetres: Int = 5000,
+        @Query("connector_type") connectorType: String? = null
+    ): Response<ApiResponse<NearbyStationsResponse>>
+
+    @GET("api/map/fuel-stations")
+    suspend fun getMapFuelStations(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double,
+        @Query("radius") radiusMetres: Int = 5000,
+        @Query("fuel_type") fuelType: String? = null
+    ): Response<ApiResponse<NearbyStationsResponse>>
+
+    @GET("api/map/service-centres")
+    suspend fun getMapServiceCentres(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double,
+        @Query("radius") radiusMetres: Int = 5000
+    ): Response<ApiResponse<NearbyStationsResponse>>
+
+    @GET("api/map/place-details")
+    suspend fun getMapPlaceDetails(
+        @Query("id") id: String
+    ): Response<ApiResponse<MapStation>>
+
     // Bookings
     @POST("api/bookings")
     suspend fun createBooking(@Body request: CreateBookingRequest): Response<ApiResponse<Booking>>
@@ -75,7 +166,32 @@ interface ApiService {
     suspend fun getBookingById(@Path("id") id: Int): Response<ApiResponse<Booking>>
 
     @POST("api/bookings/{id}/cancel")
-    suspend fun cancelBooking(@Path("id") id: Int): Response<ApiResponse<Booking>>
+    suspend fun cancelBooking(
+        @Path("id") id: Int,
+        @Body request: CancelBookingRequest? = null
+    ): Response<ApiResponse<Booking>>
+
+    @POST("api/bookings/{id}/extend")
+    suspend fun extendBooking(
+        @Path("id") id: Int,
+        @Body request: ExtendBookingRequest
+    ): Response<ApiResponse<Booking>>
+
+    // Favourites & Reviews
+    @GET("api/favorites")
+    suspend fun getFavorites(): Response<ApiResponse<List<Int>>>
+
+    @POST("api/favorites/{locationId}")
+    suspend fun addFavorite(@Path("locationId") locationId: Int): Response<ApiResponse<Map<String, Any>>>
+
+    @DELETE("api/favorites/{locationId}")
+    suspend fun removeFavorite(@Path("locationId") locationId: Int): Response<ApiResponse<Map<String, Any>>>
+
+    @GET("api/reviews")
+    suspend fun getReviews(@Query("location_id") locationId: Int? = null): Response<ApiResponse<List<ParkingReview>>>
+
+    @POST("api/reviews")
+    suspend fun submitReview(@Body request: SubmitReviewRequest): Response<ApiResponse<ParkingReview>>
 
     // Permits
     @POST("api/permits/apply")
@@ -150,6 +266,12 @@ interface ApiService {
 
     @PUT("api/notifications/{id}/read")
     suspend fun markNotificationRead(@Path("id") id: Int): Response<ApiResponse<AppNotification>>
+
+    @PUT("api/notifications/read-all")
+    suspend fun markAllNotificationsRead(): Response<ApiResponse<Map<String, Any>>>
+
+    @POST("api/security/incident")
+    suspend fun recordIncident(@Body request: RecordIncidentRequest): Response<ApiResponse<FraudAlert>>
 
     @POST("api/report-issue")
     suspend fun reportIssue(@Body request: IssueReportRequest): Response<ApiResponse<IssueReportResponse>>

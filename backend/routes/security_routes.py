@@ -76,6 +76,24 @@ def gate_dashboard():
     latest_str = f"{latest_log.vehicle_registration} • {latest_log.logged_at.strftime('%H:%M')}" if latest_log else "No entries logged yet"
     pending_alerts = FraudAlert.query.filter_by(organization_id=officer.organization_id, review_status="PENDING").count()
 
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    entries_today = EntryExitLog.query.filter(
+        EntryExitLog.location_id == officer.location_id,
+        EntryExitLog.action_type == "ENTRY",
+        EntryExitLog.logged_at >= today_start,
+    ).count()
+    exits_today = EntryExitLog.query.filter(
+        EntryExitLog.location_id == officer.location_id,
+        EntryExitLog.action_type == "EXIT",
+        EntryExitLog.logged_at >= today_start,
+    ).count()
+    recent_logs = (
+        EntryExitLog.query.filter_by(location_id=officer.location_id)
+        .order_by(EntryExitLog.id.desc())
+        .limit(10)
+        .all()
+    )
+
     return jsonify({
         "success": True,
         "data": {
@@ -87,6 +105,20 @@ def gate_dashboard():
             "latest_vehicle_entry": latest_str,
             "pending_alerts": pending_alerts,
             "shift_status": officer.shift_status,
+            "entries_today": entries_today,
+            "exits_today": exits_today,
+            "recent_activity": [
+                {
+                    "id": lg.id,
+                    "vehicle_registration": lg.vehicle_registration,
+                    "action_type": lg.action_type,
+                    "gate_number": lg.gate_number,
+                    "slot_code": "",
+                    "logged_at": lg.logged_at.strftime("%H:%M") if lg.logged_at else "",
+                    "notes": lg.notes or "",
+                }
+                for lg in recent_logs
+            ],
         },
     }), 200
 
@@ -341,3 +373,38 @@ def manual_review():
     alert.officer_notes = (data.get("officer_notes") or "").strip()
     db.session.commit()
     return jsonify({"success": True, "message": f"Alert marked {decision}", "data": alert.to_dict()}), 200
+
+
+@security_bp.route("/api/security/incident", methods=["POST"])
+@jwt_required()
+def record_incident():
+    officer = _require_officer()
+    if not officer:
+        return jsonify({"success": False, "error": "Officer authorization required."}), 403
+
+    data = request.get_json(silent=True) or {}
+    alert = FraudAlert(
+        alert_code=f"INC-{uuid.uuid4().hex[:6].upper()}",
+        organization_id=officer.organization_id,
+        permit_id=None,
+        registered_plate=(data.get("registered_plate") or "").upper(),
+        detected_plate=(data.get("detected_plate") or "UNKNOWN").upper(),
+        risk_category="HIGH",
+        reason=(data.get("reason") or "Officer incident report").strip(),
+        ocr_confidence=0.0,
+        review_status="PENDING",
+        reviewed_by=officer.id,
+        officer_notes=(data.get("notes") or "").strip(),
+    )
+    db.session.add(alert)
+    db.session.add(
+        AuditLog(
+            actor_type="OFFICER",
+            actor_id=officer.id,
+            action="RECORD_INCIDENT",
+            entity_type="fraud_alerts",
+            details=alert.reason,
+        )
+    )
+    db.session.commit()
+    return jsonify({"success": True, "message": "Security incident logged", "data": alert.to_dict()}), 201

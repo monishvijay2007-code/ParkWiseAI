@@ -2,20 +2,33 @@ package com.example.parkwiseai.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CompareArrows
+import androidx.compose.material.icons.rounded.LocalParking
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.parkwiseai.ui.components.*
-import com.example.parkwiseai.ui.theme.*
+import com.example.parkwiseai.ui.theme.ParkWiseDimens
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
+import com.example.parkwiseai.ui.theme.ParkWiseTypography
+import com.example.parkwiseai.utils.ParkWiseFormatters
 import com.example.parkwiseai.viewmodel.AIViewModel
 import com.example.parkwiseai.viewmodel.ParkingViewModel
 import com.example.parkwiseai.viewmodel.VehicleViewModel
 
+/**
+ * Screen 21: AI Smart Recommendations — Transparent ranking by price, walk distance, and availability
+ * without fabricated confidence scores, plus editable preferences & side-by-side compare.
+ */
 @Composable
 fun BestMatchesScreen(
     aiViewModel: AIViewModel,
@@ -24,43 +37,56 @@ fun BestMatchesScreen(
     onSelectRecommendation: (Int) -> Unit,
     onBack: () -> Unit
 ) {
+    val colors = ParkWiseTheme.colors
     val aiState by aiViewModel.uiState.collectAsState()
     val vehicleState by vehicleViewModel.uiState.collectAsState()
-    val vehicleType = vehicleState.selectedVehicle?.vehicleType ?: "Car"
+    val activeVehicleType = vehicleState.selectedVehicle?.vehicleType ?: "Car"
+    var compareMode by remember { mutableStateOf(false) }
+
     val priorities = listOf(
-        "BALANCED" to "Balanced",
-        "LOWER_PRICE" to "Lower Price",
-        "SHORTER_WALK" to "Shorter Walk"
+        "BALANCED" to "Best Value",
+        "SHORTER_WALK" to "Nearest",
+        "LOWER_PRICE" to "Cheapest",
+        "BEST_AVAILABILITY" to "Most Open"
     )
 
-    LaunchedEffect(Unit) {
-        aiViewModel.loadRecommendations(vehicleType = vehicleType, priority = aiState.selectedPriority)
+    LaunchedEffect(activeVehicleType, aiState.selectedPriority) {
+        aiViewModel.loadRecommendations(vehicleType = activeVehicleType, priority = aiState.selectedPriority)
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightBackground)
+            .background(colors.background)
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 16.dp)
+            .padding(horizontal = ParkWiseDimens.ScreenHorizontalPadding, vertical = 16.dp)
     ) {
-        AppHeader(
-            title = "Best Matches",
-            subtitle = "AI-weighted recommendations for your $vehicleType",
-            onBackClick = onBack
+        ParkWiseTopBar(
+            title = "Recommended Parking",
+            subtitle = "Ranked from live hourly INR tariff, walking distance & open bay count.",
+            onBackClick = onBack,
+            trailing = {
+                IconButton(onClick = { compareMode = !compareMode }) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.CompareArrows,
+                        contentDescription = "Compare options",
+                        tint = if (compareMode) colors.accentLimeOnSurface else colors.primaryText
+                    )
+                }
+            }
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            priorities.forEach { (key, label) ->
+        Text("Ranking Preference", style = MaterialTheme.typography.titleMedium, color = colors.primaryText)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(priorities) { (key, label) ->
                 FilterChip(
                     selected = aiState.selectedPriority == key,
-                    onClick = { aiViewModel.loadRecommendations(vehicleType = vehicleType, priority = key) },
+                    onClick = { aiViewModel.loadRecommendations(activeVehicleType, key) },
                     label = { Text(label) }
                 )
             }
@@ -68,78 +94,61 @@ fun BestMatchesScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        if (aiState.error != null) {
-            ErrorMessage(
-                message = aiState.error!!,
-                onRetry = { aiViewModel.loadRecommendations(vehicleType, aiState.selectedPriority) }
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-
-        if (aiState.isLoadingMatches) {
-            LoadingIndicator("Scoring compatible parking slots...")
-        } else if (aiState.recommendedSlots.isEmpty()) {
-            EmptyStateCard(
-                title = "No recommendations available",
-                description = "Try changing your priority preference or check nearby locations."
-            )
-        } else {
-            aiState.recommendedSlots.forEachIndexed { idx, slot ->
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "#${idx + 1} • Slot ${slot.slotCode} (${slot.floorName})",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = PrimaryNavy,
-                                fontWeight = FontWeight.Bold
-                            )
-                            StatusBadge(status = "SCORE ${(slot.score * 100).toInt()}%")
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = slot.locationName,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = PrimaryBlue,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "Walk: ${slot.walkingDistanceMeters}m  •  ₹${slot.hourlyRate.toInt()}/hr  •  ${slot.availableSpaces} open",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = SecondaryText
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            color = LightPurple,
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(
-                                text = slot.reason,
-                                modifier = Modifier.padding(10.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = PrimaryNavy
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        PrimaryButton(
-                            text = "Book this location",
-                            onClick = {
-                                parkingViewModel.loadLocationById(slot.locationId)
-                                onSelectRecommendation(slot.locationId)
+        when {
+            aiState.isLoadingMatches -> LoadingSkeleton(height = 140.dp, count = 3)
+            aiState.error != null -> ErrorMessage(message = aiState.error!!, onRetry = {
+                aiViewModel.loadRecommendations(activeVehicleType, aiState.selectedPriority)
+            })
+            aiState.recommendedSlots.isEmpty() -> {
+                EmptyState(
+                    title = "No Recommendations Available",
+                    description = "Try switching vehicle filter or loading locations first.",
+                    icon = Icons.Rounded.LocalParking
+                )
+            }
+            else -> {
+                if (compareMode && aiState.recommendedSlots.size >= 2) {
+                    val topTwo = aiState.recommendedSlots.take(2)
+                    ParkWiseCard(elevated = true) {
+                        Text("Side-by-Side Comparison", style = MaterialTheme.typography.titleMedium, color = colors.accentLimeOnSurface)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                            topTwo.forEachIndexed { idx, slot ->
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("#${idx + 1} ${slot.locationName}", style = MaterialTheme.typography.titleMedium, color = colors.primaryText, maxLines = 1)
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text("Rate: ${ParkWiseFormatters.formatInrPerHour(slot.hourlyRate)}", style = ParkWiseTypography.tabularPrice.copy(fontSize = 14.sp), color = colors.primaryBlue)
+                                    Text("Walk: ${slot.walkingDistanceMeters} m", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                                    Text("Open: ${ParkWiseFormatters.formatCount(slot.availableSpaces, "bay")}", style = MaterialTheme.typography.bodySmall, color = colors.success)
+                                    Text("Slot: ${slot.slotCode} (${slot.floorName})", style = ParkWiseTypography.technicalCode, color = colors.secondaryText)
+                                }
                             }
-                        )
+                        }
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+
+                aiState.recommendedSlots.forEachIndexed { idx, rec ->
+                    val badge = when (idx) {
+                        0 -> when (aiState.selectedPriority) {
+                            "LOWER_PRICE" -> "CHEAPEST PICK"
+                            "SHORTER_WALK" -> "NEAREST PICK"
+                            "BEST_AVAILABILITY" -> "HIGHEST AVAILABILITY"
+                            else -> "BEST VALUE"
+                        }
+                        1 -> "RUNNER-UP"
+                        else -> "OPTION #${idx + 1}"
+                    }
+                    AIRecommendationCard(
+                        slot = rec,
+                        badgeLabel = badge,
+                        onSelect = {
+                            parkingViewModel.loadLocationById(rec.locationId)
+                            onSelectRecommendation(rec.locationId)
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
             }
         }
     }

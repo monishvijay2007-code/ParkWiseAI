@@ -1,52 +1,56 @@
 package com.example.parkwiseai.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.parkwiseai.ui.theme.PrimaryNavy
-import com.example.parkwiseai.ui.theme.PureWhite
-import com.example.parkwiseai.ui.theme.SecondaryText
+import com.example.parkwiseai.ui.theme.ParkWiseDimens
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 
 @Composable
-fun AppHeader(
+fun ParkWiseTopBar(
     title: String,
     subtitle: String? = null,
     onBackClick: (() -> Unit)? = null,
-    darkSurface: Boolean = false,
-    trailing: (@Composable () -> Unit)? = null
+    trailing: (@Composable () -> Unit)? = null,
+    showHomeShortcut: Boolean = true,
+    onHomeClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
+    val colors = ParkWiseTheme.colors
+    val resolvedHomeClick = if (showHomeShortcut) (onHomeClick ?: LocalNavigateHome.current) else null
+
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBackClick != null) {
-            Box(
+            IconButton(
+                onClick = onBackClick,
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(if (darkSurface) Color.White.copy(alpha = 0.12f) else PureWhite)
-                    .clickable(onClick = onBackClick),
-                contentAlignment = Alignment.Center
+                    .size(ParkWiseDimens.MinTouchTarget)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.cardBackground)
+                    .border(1.dp, colors.border, RoundedCornerShape(14.dp))
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Back",
-                    tint = if (darkSurface) PureWhite else PrimaryNavy
+                    tint = colors.primaryText
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -54,22 +58,46 @@ fun AppHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = if (darkSurface) PureWhite else PrimaryNavy,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineLarge,
+                color = colors.primaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (darkSurface) Color(0xFFCCD4EA) else SecondaryText
+                    color = colors.secondaryText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
         if (trailing != null) {
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             trailing()
+        }
+        if (resolvedHomeClick != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            QuickHomeButton(onClick = resolvedHomeClick)
         }
     }
 }
+
+@Composable
+fun AppHeader(
+    title: String,
+    subtitle: String? = null,
+    onBackClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    showHomeShortcut: Boolean = true,
+    onHomeClick: (() -> Unit)? = null
+) = ParkWiseTopBar(
+    title = title,
+    subtitle = subtitle,
+    onBackClick = onBackClick,
+    trailing = trailing,
+    showHomeShortcut = showHomeShortcut,
+    onHomeClick = onHomeClick
+)

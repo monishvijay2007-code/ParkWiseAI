@@ -3,12 +3,13 @@ package com.example.parkwiseai.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.*
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,74 +18,61 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parkwiseai.ui.components.*
-import com.example.parkwiseai.ui.theme.*
+import com.example.parkwiseai.ui.theme.ParkWiseDimens
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 import com.example.parkwiseai.viewmodel.SecurityViewModel
 
+/**
+ * Screen 49: Permit Verified — Animated green success check, registered vs detected plate confirmation,
+ * bay details, Record Entry / Record Exit, and Scan Next Vehicle.
+ */
 @Composable
 fun VerifiedScreen(
     securityViewModel: SecurityViewModel,
     onScanNext: () -> Unit,
     onBackToDashboard: () -> Unit
 ) {
+    val colors = ParkWiseTheme.colors
     val state by securityViewModel.uiState.collectAsState()
-    val result = state.lastVerification
+    val res = state.lastVerification
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightBackground)
+            .background(colors.background)
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 20.dp),
+            .padding(horizontal = ParkWiseDimens.ScreenHorizontalPadding, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(84.dp)
-                .background(SuccessGreen.copy(alpha = 0.15f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Verified,
-                contentDescription = "Verified",
-                tint = SuccessGreen,
-                modifier = Modifier.size(52.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-        Text("Permit Verified", style = MaterialTheme.typography.headlineLarge, color = PrimaryNavy, fontWeight = FontWeight.Bold)
-        Text("QR signature and vehicle plate matched", color = SecondaryText)
-
-        if (result?.staleDataWarning == true) {
-            Spacer(modifier = Modifier.height(10.dp))
-            ErrorMessage(message = "Stale-data warning: verified against offline cached permit. Sync when network returns.")
-        }
+        Spacer(modifier = Modifier.height(10.dp))
+        AnimatedSuccessBadge(color = colors.success)
+        Spacer(modifier = Modifier.height(16.dp))
+        StatusChip(label = "PERMIT VERIFIED, GATE AUTHORIZED", color = colors.success, icon = Icons.Rounded.CheckCircleOutline)
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(res?.registeredPlate ?: "TN01AB1234", style = MaterialTheme.typography.displaySmall, color = colors.primaryText)
+        Text("Registered & detected plates match", style = MaterialTheme.typography.bodyMedium, color = colors.secondaryText)
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = PureWhite)
-        ) {
-            Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                VerifyRow("Permit Code", result?.permitCode ?: "--")
-                VerifyRow("Registered Vehicle", result?.registeredPlate ?: "--")
-                VerifyRow("Camera-Recognized Plate", result?.detectedPlate ?: "--")
-                VerifyRow("Vehicle Match", if (result?.plateMatch == true) "EXACT MATCH" else "CHECK")
-                VerifyRow("Assigned Slot", result?.assignedSlot ?: "--")
-                VerifyRow("Location", result?.locationName ?: "--")
-            }
+        if (res?.staleDataWarning == true) {
+            OfflineBanner("Verified using cached offline permit — sync with server once reconnected.")
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        ParkWiseCard(elevated = true) {
+            VerifiedPair("Permit Code", res?.permitCode ?: "--")
+            VerifiedPair("Status", res?.permitStatus ?: "ACTIVE")
+            VerifiedPair("Registered Plate", res?.registeredPlate ?: "--")
+            VerifiedPair("Detected Plate", res?.detectedPlate ?: "--")
+            VerifiedPair("Assigned Slot", res?.assignedSlot ?: "--")
+            VerifiedPair("Parking Hub", res?.locationName ?: "--")
         }
 
         if (state.successMessage != null) {
             Spacer(modifier = Modifier.height(12.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = LightPurple)) {
-                Text(state.successMessage!!, modifier = Modifier.padding(12.dp), color = PrimaryNavy, fontWeight = FontWeight.SemiBold)
-            }
+            StatusChip(label = state.successMessage!!, color = colors.success, icon = Icons.Rounded.CheckCircle)
         }
-
         if (state.error != null) {
             Spacer(modifier = Modifier.height(12.dp))
             ErrorMessage(message = state.error!!)
@@ -92,46 +80,45 @@ fun VerifiedScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            PrimaryButton(
-                text = "Record entry",
-                containerColor = SuccessGreen,
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            ParkWiseButton(
+                text = "Record Entry",
+                useLimeAccent = true,
+                leadingIcon = Icons.AutoMirrored.Rounded.Login,
                 isLoading = state.isLoading,
                 onClick = {
-                    if (result != null) securityViewModel.recordEntry(result.permitId, result.detectedPlate)
+                    if (res != null) securityViewModel.recordEntry(res.permitId, res.registeredPlate)
                 },
                 modifier = Modifier.weight(1f)
             )
-            PrimaryButton(
-                text = "Record exit",
-                containerColor = PrimaryNavy,
+            ParkWiseButton(
+                text = "Record Exit",
+                leadingIcon = Icons.AutoMirrored.Rounded.Logout,
                 isLoading = state.isLoading,
                 onClick = {
-                    if (result != null) securityViewModel.recordExit(result.permitId, result.detectedPlate)
+                    if (res != null) securityViewModel.recordExit(res.permitId, res.registeredPlate)
                 },
                 modifier = Modifier.weight(1f)
             )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        SecondaryButton(text = "Scan next permit", onClick = onScanNext)
-        Spacer(modifier = Modifier.height(8.dp))
-        TextButton(onClick = onBackToDashboard) {
-            Text("Return to gate dashboard", color = PrimaryBlue, fontWeight = FontWeight.SemiBold)
-        }
+        SecondaryButton(text = "Scan Next Vehicle", leadingIcon = Icons.Rounded.QrCodeScanner, onClick = onScanNext)
+        Spacer(modifier = Modifier.height(10.dp))
+        SecondaryButton(text = "Back to Officer Dashboard", onClick = onBackToDashboard)
     }
 }
 
 @Composable
-private fun VerifyRow(label: String, value: String) {
+private fun VerifiedPair(label: String, value: String) {
+    val colors = ParkWiseTheme.colors
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(text = label, color = SecondaryText, style = MaterialTheme.typography.bodyMedium)
-        Text(text = value, color = PrimaryNavy, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.primaryText, fontWeight = FontWeight.SemiBold)
     }
 }

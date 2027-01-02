@@ -1,133 +1,174 @@
 package com.example.parkwiseai.ui.screens
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.parkwiseai.R
-import com.example.parkwiseai.ui.components.AppLogo
-import com.example.parkwiseai.ui.theme.LimeGreen
-import com.example.parkwiseai.ui.theme.PrimaryNavy
-import com.example.parkwiseai.ui.theme.SubtitleLight
+import com.example.parkwiseai.ui.components.*
+import com.example.parkwiseai.ui.motion.SquashToggleSwitch
+import com.example.parkwiseai.ui.theme.ParkWiseDimens
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 
+/**
+ * Screen 05: Welcome Screen — Clean vehicle presentation, Sign In, Create Account,
+ * Officer Login & Demo Mode toggle.
+ */
 @Composable
 fun WelcomeScreen(
-    onGetStarted: () -> Unit,
-    onOfficerSignIn: () -> Unit
+    onSignIn: () -> Unit,
+    onCreateAccount: () -> Unit,
+    onOfficerSignIn: () -> Unit,
+    demoModeEnabled: Boolean = false,
+    onToggleDemoMode: (Boolean) -> Unit = {}
 ) {
+    val colors = ParkWiseTheme.colors
+    val strings = ParkWiseTheme.strings
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PrimaryNavy)
+            .background(colors.background)
             .safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 460.dp)
+                .widthIn(max = 500.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 24.dp)
+                .padding(horizontal = ParkWiseDimens.ScreenHorizontalPadding, vertical = 20.dp)
         ) {
-            AppLogo(darkSurface = true, badgeText = "DRIVER")
+            AppLogo()
 
-            Spacer(modifier = Modifier.height(30.dp))
-
-            Text(
-                text = "Find your spot.",
-                color = Color.White,
-                fontSize = 42.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 49.sp,
-                letterSpacing = (-1).sp
-            )
-
-            Spacer(modifier = Modifier.height(7.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Parking, permits and gate access in one app.",
-                color = SubtitleLight,
-                fontSize = 14.sp
+                text = "Manage parking and digital permits",
+                style = MaterialTheme.typography.displaySmall,
+                color = colors.primaryText
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = strings.tagline,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.secondaryText
             )
 
-            Spacer(modifier = Modifier.height(15.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(346f / 300f)
-                    .background(Color.White, RoundedCornerShape(23.dp)),
-                contentAlignment = Alignment.Center
+            // Clean vehicle preview surface (no nested badges, sparkles, or glowing gradient wash)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = ParkWiseDimens.CardShape,
+                color = colors.cardBackground,
+                border = BorderStroke(1.dp, colors.border)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.parkwise_car),
-                    contentDescription = "ParkWise Smart Parking Car",
+                Column(modifier = Modifier.padding(18.dp)) {
+                    HeroVehicleIllustration(
+                        vehicleType = "EV",
+                        bodyColor = colors.primaryBlue,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(168.dp)
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "Chennai parking locations and digital gate access",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.secondaryText
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // Optional Demo Mode disclosure toggle
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.secondaryBackground,
+                border = BorderStroke(1.dp, if (demoModeEnabled) colors.accentLime else colors.border)
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp),
-                    contentScale = ContentScale.Fit
-                )
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Science, contentDescription = null, tint = colors.accentLimeOnSurface)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("Presentation Demo Mode", style = MaterialTheme.typography.titleMedium, color = colors.primaryText)
+                            Text(
+                                text = "Use simulated Chennai locations without the backend server",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.secondaryText
+                            )
+                        }
+                    }
+                    SquashToggleSwitch(
+                        checked = demoModeEnabled,
+                        onCheckedChange = onToggleDemoMode
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(38.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            Text(
-                text = "BOOK    /    PARK    /    GO",
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                color = LimeGreen,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+            ParkWiseButton(
+                text = strings.signIn,
+                onClick = onSignIn,
+                useLimeAccent = true,
+                leadingIcon = Icons.AutoMirrored.Rounded.Login
             )
 
-            Spacer(modifier = Modifier.height(52.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Button(
-                onClick = onGetStarted,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp),
+            SecondaryButton(
+                text = strings.createAccount,
+                onClick = onCreateAccount,
+                leadingIcon = Icons.Rounded.PersonAdd
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Separate Officer Portal navigation row
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeGreen,
-                    contentColor = PrimaryNavy
-                )
+                color = colors.cardBackground,
+                border = BorderStroke(1.dp, colors.border),
+                onClick = onOfficerSignIn
             ) {
-                Text(
-                    text = "Get started",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            TextButton(
-                onClick = onOfficerSignIn,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-            ) {
-                Text(
-                    text = "Officer sign in",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Shield, contentDescription = null, tint = colors.primaryBlue)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(strings.officerSignIn, style = MaterialTheme.typography.titleMedium, color = colors.primaryText)
+                        Text("Authorized gate and permit verification staff", style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.secondaryText)
+                }
             }
         }
     }

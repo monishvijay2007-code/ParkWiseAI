@@ -1,8 +1,11 @@
 package com.example.parkwiseai.data.repository
 
+import com.example.parkwiseai.data.demo.DemoParkingDataSource
 import com.example.parkwiseai.data.local.AppDatabase
 import com.example.parkwiseai.data.model.*
 import com.example.parkwiseai.data.remote.ApiService
+import com.example.parkwiseai.utils.ErrorContext
+import com.example.parkwiseai.utils.ErrorMessageFormatter
 import com.google.gson.Gson
 
 class PermitRepository(
@@ -22,6 +25,9 @@ class PermitRepository(
     }
 
     suspend fun getPermits(): Result<Pair<List<Permit>, Boolean>> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(Pair(DemoParkingDataSource.getPermits(), false))
+        }
         return try {
             val response = api.getPermits()
             val body = response.body()
@@ -35,11 +41,14 @@ class PermitRepository(
         } catch (e: Exception) {
             val (cached, _) = database.getCachedPermits()
             if (cached.isNotEmpty()) Result.success(Pair(cached, true))
-            else Result.failure(Exception("Cannot reach server: ${e.localizedMessage}"))
+            else Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
         }
     }
 
     suspend fun applyPermit(request: ApplyPermitRequest): Result<Permit> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(DemoParkingDataSource.applyPermit(request))
+        }
         return try {
             val response = api.applyPermit(request)
             val body = response.body()
@@ -49,11 +58,14 @@ class PermitRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), "Permit application failed")))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach server: ${e.localizedMessage}"))
+            Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
         }
     }
 
     suspend fun renewPermit(permitId: Int): Result<Permit> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(DemoParkingDataSource.renewPermit(permitId))
+        }
         return try {
             val response = api.renewPermit(permitId)
             val body = response.body()
@@ -63,11 +75,20 @@ class PermitRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), "Permit renewal failed")))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach server: ${e.localizedMessage}"))
+            Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
         }
     }
 
     suspend fun getGateDashboard(): Result<GateDashboardSummary> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(
+                DemoParkingDataSource.getGateDashboard().copy(
+                    entriesToday = DemoParkingDataSource.getOfficerEntriesToday(),
+                    exitsToday = DemoParkingDataSource.getOfficerExitsToday(),
+                    recentActivity = DemoParkingDataSource.getOfficerActivity()
+                )
+            )
+        }
         return try {
             val response = api.getGateDashboard()
             val body = response.body()
@@ -77,11 +98,14 @@ class PermitRepository(
                 Result.failure(Exception(body?.message ?: "Unable to fetch gate dashboard"))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach server: ${e.localizedMessage}"))
+            Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
         }
     }
 
     suspend fun securityVerify(request: VerifyPermitRequest): Result<VerificationResult> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(DemoParkingDataSource.verifyPermit(request))
+        }
         return try {
             val response = api.securityVerify(request)
             val body = response.body()
@@ -91,7 +115,6 @@ class PermitRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), "Verification failed")))
             }
         } catch (e: Exception) {
-            // Limited offline verification against cached signed permits with stale-data warning
             val (cachedPermits, updatedAt) = database.getCachedPermits()
             val matched = cachedPermits.firstOrNull {
                 it.permitCode.equals(request.permitCode, ignoreCase = true) ||
@@ -120,12 +143,15 @@ class PermitRepository(
                     )
                 )
             } else {
-                Result.failure(Exception("Offline & permit not in local cache: ${e.localizedMessage}"))
+                Result.failure(Exception(ErrorMessageFormatter.format("Offline & permit not in local cache", ErrorContext.PERMIT)))
             }
         }
     }
 
     suspend fun recordEntry(request: GateActionRequest): Result<String> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(DemoParkingDataSource.recordGateAction(true, request.vehicleRegistration, request.gateNumber))
+        }
         return try {
             val response = api.recordEntry(request)
             val body = response.body()
@@ -135,11 +161,14 @@ class PermitRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), "Failed to record entry")))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach server: ${e.localizedMessage}"))
+            Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
         }
     }
 
     suspend fun recordExit(request: GateActionRequest): Result<String> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(DemoParkingDataSource.recordGateAction(false, request.vehicleRegistration, request.gateNumber))
+        }
         return try {
             val response = api.recordExit(request)
             val body = response.body()
@@ -149,11 +178,14 @@ class PermitRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), "Failed to record exit")))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach server: ${e.localizedMessage}"))
+            Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
         }
     }
 
     suspend fun getSecurityAlerts(): Result<List<FraudAlert>> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(DemoParkingDataSource.getSecurityAlerts())
+        }
         return try {
             val response = api.getSecurityAlerts()
             val body = response.body()
@@ -163,11 +195,14 @@ class PermitRepository(
                 Result.failure(Exception(body?.message ?: "Failed to load alerts"))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach server: ${e.localizedMessage}"))
+            Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
         }
     }
 
     suspend fun submitManualReview(request: ManualReviewRequest): Result<FraudAlert> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(DemoParkingDataSource.resolveAlert(request.alertId, request.decision))
+        }
         return try {
             val response = api.submitManualReview(request)
             val body = response.body()
@@ -177,7 +212,34 @@ class PermitRepository(
                 Result.failure(Exception(extractError(response.errorBody()?.string(), "Failed to submit review")))
             }
         } catch (e: Exception) {
-            Result.failure(Exception("Cannot reach server: ${e.localizedMessage}"))
+            Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
+        }
+    }
+
+    suspend fun recordIncident(request: RecordIncidentRequest): Result<FraudAlert> {
+        if (DemoParkingDataSource.isEnabled) {
+            return Result.success(
+                FraudAlert(
+                    id = 999,
+                    alertCode = "INC-DEMO-01",
+                    registeredPlate = request.registeredPlate,
+                    detectedPlate = request.detectedPlate,
+                    riskCategory = "HIGH",
+                    reason = request.reason,
+                    reviewStatus = "PENDING"
+                )
+            )
+        }
+        return try {
+            val response = api.recordIncident(request)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true && body.data != null) {
+                Result.success(body.data)
+            } else {
+                Result.failure(Exception(extractError(response.errorBody()?.string(), "Failed to log incident")))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception(ErrorMessageFormatter.fromThrowable(e, ErrorContext.PERMIT)))
         }
     }
 }

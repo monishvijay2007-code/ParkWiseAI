@@ -45,12 +45,25 @@ data class RecommendRequest(
     @SerializedName("location_id") val locationId: Int? = null
 )
 
+data class AssistantPlaceCard(
+    val id: String,
+    val title: String,
+    val category: String, // PARKING | EV | PETROL | DIESEL | CNG | SERVICE
+    val distanceKm: Double,
+    val infoLine: String,
+    val latitude: Double,
+    val longitude: Double,
+    val parkingId: Int? = null,
+    val station: MapStation? = null
+)
+
 data class ChatMessage(
     val id: String = java.util.UUID.randomUUID().toString(),
     val text: String,
     val isUser: Boolean,
     val timestamp: String = "",
-    val intent: String? = null
+    val intent: String? = null,
+    val placeCards: List<AssistantPlaceCard> = emptyList()
 )
 
 data class ChatbotRequest(

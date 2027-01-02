@@ -63,18 +63,42 @@ class Vehicle(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     vehicle_type = db.Column(db.String(30), default="Car")
+    body_type = db.Column(db.String(40), default="")
     registration_number = db.Column(db.String(20), unique=True, nullable=False, index=True)
     vehicle_name = db.Column(db.String(100), nullable=False)
     is_default = db.Column(db.Boolean, default=False)
+    brand = db.Column(db.String(60), default="")
+    model = db.Column(db.String(60), default="")
+    variant = db.Column(db.String(60), default="")
+    color = db.Column(db.String(40), default="Metallic Silver")
+    custom_color_hex = db.Column(db.String(16), nullable=True)
+    nickname = db.Column(db.String(60), default="")
+    fuel_type = db.Column(db.String(24), default="PETROL")
+    connector_type = db.Column(db.String(40), default="ANY")
+    battery_capacity_kwh = db.Column(db.Float, nullable=True)
+    preferred_charging_speed = db.Column(db.String(40), default="")
+    preferred_charging_network = db.Column(db.String(60), default="")
 
     def to_dict(self):
         return {
             "id": self.id,
             "user_id": self.user_id,
             "vehicle_type": self.vehicle_type,
+            "body_type": self.body_type or "",
             "registration_number": self.registration_number,
             "vehicle_name": self.vehicle_name,
             "is_default": self.is_default,
+            "brand": self.brand or "",
+            "model": self.model or "",
+            "variant": self.variant or "",
+            "color": self.color or "Metallic Silver",
+            "custom_color_hex": self.custom_color_hex,
+            "nickname": self.nickname or "",
+            "fuel_type": self.fuel_type or "PETROL",
+            "connector_type": self.connector_type or "ANY",
+            "battery_capacity_kwh": self.battery_capacity_kwh,
+            "preferred_charging_speed": self.preferred_charging_speed or "",
+            "preferred_charging_network": self.preferred_charging_network or "",
         }
 
 
@@ -93,6 +117,21 @@ class ParkingLocation(TimestampMixin, db.Model):
     nearest_entrance = db.Column(db.String(120), default="Gate A - Main Entrance")
     supports_two_wheeler = db.Column(db.Boolean, default=True)
     supports_ev = db.Column(db.Boolean, default=True)
+    latitude = db.Column(db.Float, default=13.0604)
+    longitude = db.Column(db.Float, default=80.2496)
+    entrance_latitude = db.Column(db.Float, nullable=True)
+    entrance_longitude = db.Column(db.Float, nullable=True)
+    opening_time = db.Column(db.String(16), default="06:00")
+    closing_time = db.Column(db.String(16), default="23:30")
+    vehicle_type = db.Column(db.String(80), default="Car,Two-Wheeler,EV")
+    image_url = db.Column(db.String(255), nullable=True)
+    status = db.Column(db.String(20), default="OPEN")
+    rating = db.Column(db.Float, default=4.6)
+    review_count = db.Column(db.Integer, default=24)
+    is_covered = db.Column(db.Boolean, default=True)
+    is_24_hours = db.Column(db.Boolean, default=False)
+    has_accessible = db.Column(db.Boolean, default=True)
+    has_security = db.Column(db.Boolean, default=True)
 
     organization = db.relationship("Organization")
     floors = db.relationship("ParkingFloor", backref="location", lazy="dynamic")
@@ -101,26 +140,72 @@ class ParkingLocation(TimestampMixin, db.Model):
     def to_dict(self):
         all_slots = self.slots.all()
         available = [s for s in all_slots if s.physical_status == "AVAILABLE" and s.reservation_status == "OPEN"]
+        occupied = [s for s in all_slots if s.physical_status == "OCCUPIED"]
+        reserved = [s for s in all_slots if s.physical_status == "AVAILABLE" and s.reservation_status == "RESERVED"]
+        total_count = len(all_slots) or self.total_capacity
         best_slot = sorted(available, key=lambda x: x.walking_distance_m)[0].slot_code if available else "N/A"
         floor_names = [f.floor_name for f in self.floors.order_by(ParkingFloor.floor_order).all()]
+        facilities = []
+        if self.is_covered:
+            facilities.append("Covered Parking")
+        if self.supports_ev:
+            facilities.append("EV Charging")
+        if self.has_security:
+            facilities.append("24/7 CCTV Security")
+        if self.has_accessible:
+            facilities.append("Wheelchair Accessible")
+        if self.is_24_hours:
+            facilities.append("Open 24 Hours")
+        ent_lat = float(self.entrance_latitude) if self.entrance_latitude is not None else float(self.latitude or 13.0604)
+        ent_lng = float(self.entrance_longitude) if self.entrance_longitude is not None else float(self.longitude or 80.2496)
+        last_upd = (self.updated_at or datetime.utcnow()).isoformat()
         return {
             "id": self.id,
+            "parking_id": self.id,
             "organization_id": self.organization_id,
             "organization_name": self.organization.name if self.organization else "",
             "name": self.name,
+            "parking_name": self.name,
             "address": self.address,
             "city": self.city,
             "operating_hours": self.operating_hours,
+            "opening_time": self.opening_time or "06:00",
+            "closing_time": self.closing_time or "23:30",
             "hourly_rate": float(self.hourly_rate),
+            "price_per_hour": float(self.hourly_rate),
             "two_wheeler_rate": float(self.two_wheeler_rate),
-            "total_capacity": len(all_slots) or self.total_capacity,
+            "total_capacity": total_count,
+            "total_slots": total_count,
             "available_spaces": len(available),
+            "available_slots": len(available),
+            "occupied_slots": len(occupied),
+            "reserved_slots": len(reserved),
             "distance_km": float(self.distance_km),
             "nearest_entrance": self.nearest_entrance,
             "best_slot_code": best_slot,
+            "vehicle_type": self.vehicle_type or "Car,Two-Wheeler,EV",
             "supports_two_wheeler": self.supports_two_wheeler,
             "supports_ev": self.supports_ev,
-            "floors": floor_names or ["Level 1", "Level 2"],
+            "ev_charging": self.supports_ev,
+            "floors": floor_names or ["B2", "B1", "G", "L1", "L2"],
+            "latitude": float(self.latitude or 13.0604),
+            "longitude": float(self.longitude or 80.2496),
+            "entrance_latitude": ent_lat,
+            "entrance_longitude": ent_lng,
+            "rating": round(float(self.rating or 4.6), 1),
+            "review_count": int(self.review_count or 0),
+            "is_covered": bool(self.is_covered),
+            "covered_parking": bool(self.is_covered),
+            "is_24_hours": bool(self.is_24_hours),
+            "has_accessible": bool(self.has_accessible),
+            "accessible_parking": bool(self.has_accessible),
+            "has_security": bool(self.has_security),
+            "security_available": bool(self.has_security),
+            "image_url": self.image_url or "",
+            "status": self.status or "OPEN",
+            "last_updated": last_upd,
+            "facilities": facilities or ["ANPR Gate", "CCTV"],
+            "is_simulated": False,
         }
 
 
@@ -178,6 +263,10 @@ class Booking(TimestampMixin, db.Model):
     payment_method = db.Column(db.String(60), default="UPI (Simulated)")
     status = db.Column(db.String(20), default="UPCOMING")
     grace_period_minutes = db.Column(db.Integer, default=15)
+    cancellation_reason = db.Column(db.String(255), nullable=True)
+    refund_amount = db.Column(db.Float, default=0.0)
+    cancellation_fee = db.Column(db.Float, default=0.0)
+    cancelled_at = db.Column(db.DateTime, nullable=True)
 
     vehicle = db.relationship("Vehicle")
     location = db.relationship("ParkingLocation")
@@ -206,6 +295,17 @@ class Booking(TimestampMixin, db.Model):
             "grace_period_minutes": self.grace_period_minutes,
             "session_entry_time": f"{self.booking_date}T{self.start_time}:00",
             "session_end_time": f"{self.booking_date}T{self.end_time}:00",
+            "gate_number": self.location.nearest_entrance if self.location else "Gate A",
+            "cancellation_reason": self.cancellation_reason,
+            "refund_amount": float(self.refund_amount or 0.0),
+            "cancellation_fee": float(self.cancellation_fee or 0.0),
+            "cancelled_at": self.cancelled_at.isoformat() if self.cancelled_at else None,
+            "cancellation_policy_summary": (
+                "• UPCOMING reservations cancelled before arrival receive a 100% refund (₹0 fee).\n"
+                "• ACTIVE parking sessions cancelled early incur a 50% fee with a 50% pro-rata refund.\n"
+                "• COMPLETED or EXPIRED bookings cannot be cancelled.\n"
+                "• Cancelling immediately releases your bay and invalidates the linked QR permit."
+            ),
         }
 
 
@@ -523,3 +623,56 @@ class UserPreference(TimestampMixin, db.Model):
     weight_availability = db.Column(db.Float, default=0.20)
     weight_preference = db.Column(db.Float, default=0.15)
     notifications_enabled = db.Column(db.Boolean, default=True)
+
+
+class PasswordResetOtp(db.Model):
+    __tablename__ = "password_reset_otps"
+    id = db.Column(db.Integer, primary_key=True)
+    identifier = db.Column(db.String(150), nullable=False, index=True)
+    otp_code = db.Column(db.String(10), nullable=False)
+    reset_token = db.Column(db.String(80), nullable=True)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    verified = db.Column(db.Boolean, default=False)
+    used = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class FavoriteLocation(db.Model):
+    __tablename__ = "favorite_locations"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    location_id = db.Column(db.Integer, db.ForeignKey("parking_locations.id"), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    __table_args__ = (db.UniqueConstraint("user_id", "location_id", name="uq_user_fav_location"),)
+
+
+class ParkingReview(TimestampMixin, db.Model):
+    __tablename__ = "parking_reviews"
+    id = db.Column(db.Integer, primary_key=True)
+    location_id = db.Column(db.Integer, db.ForeignKey("parking_locations.id"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    booking_id = db.Column(db.Integer, db.ForeignKey("bookings.id"), nullable=True)
+    overall_rating = db.Column(db.Integer, nullable=False, default=5)
+    cleanliness = db.Column(db.Integer, nullable=False, default=5)
+    safety = db.Column(db.Integer, nullable=False, default=5)
+    accessibility = db.Column(db.Integer, nullable=False, default=5)
+    value_for_money = db.Column(db.Integer, nullable=False, default=5)
+    comment = db.Column(db.Text, default="")
+
+    user = db.relationship("User")
+    location = db.relationship("ParkingLocation")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "location_id": self.location_id,
+            "location_name": self.location.name if self.location else "",
+            "user_name": self.user.full_name if self.user else "ParkWise Driver",
+            "overall_rating": self.overall_rating,
+            "cleanliness": self.cleanliness,
+            "safety": self.safety,
+            "accessibility": self.accessibility,
+            "value_for_money": self.value_for_money,
+            "comment": self.comment or "",
+            "created_at": self.created_at.strftime("%Y-%m-%d %H:%M") if self.created_at else "",
+        }

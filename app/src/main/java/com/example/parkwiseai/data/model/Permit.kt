@@ -92,7 +92,10 @@ data class GateDashboardSummary(
     @SerializedName("total_spaces") val totalSpaces: Int = 40,
     @SerializedName("occupied_spaces") val occupiedSpaces: Int = 22,
     @SerializedName("available_spaces") val availableSpaces: Int = 18,
-    @SerializedName("latest_vehicle_entry") val latestVehicleEntry: String = "TN01AB1234 • 2 mins ago",
+    @SerializedName("latest_vehicle_entry") val latestVehicleEntry: String = "",
     @SerializedName("pending_alerts") val pendingAlerts: Int = 2,
-    @SerializedName("shift_status") val shiftStatus: String = "ON_DUTY"
+    @SerializedName("shift_status") val shiftStatus: String = "ON_DUTY",
+    @SerializedName("entries_today") val entriesToday: Int = 0,
+    @SerializedName("exits_today") val exitsToday: Int = 0,
+    @SerializedName("recent_activity") val recentActivity: List<OfficerActivityItem> = emptyList()
 )

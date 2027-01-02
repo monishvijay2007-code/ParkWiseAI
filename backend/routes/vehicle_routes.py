@@ -45,9 +45,21 @@ def add_vehicle():
     vehicle = Vehicle(
         user_id=uid,
         vehicle_type=vtype,
+        body_type=(data.get("body_type") or "").strip(),
         registration_number=reg,
         vehicle_name=vname,
         is_default=is_default,
+        brand=(data.get("brand") or "").strip(),
+        model=(data.get("model") or "").strip(),
+        variant=(data.get("variant") or "").strip(),
+        color=(data.get("color") or "Metallic Silver").strip(),
+        custom_color_hex=(data.get("custom_color_hex") or "").strip() or None,
+        nickname=(data.get("nickname") or "").strip(),
+        fuel_type=(data.get("fuel_type") or ("ELECTRIC" if vtype.upper() == "EV" else "PETROL")).strip().upper(),
+        connector_type=(data.get("connector_type") or "ANY").strip(),
+        battery_capacity_kwh=data.get("battery_capacity_kwh"),
+        preferred_charging_speed=(data.get("preferred_charging_speed") or "").strip(),
+        preferred_charging_network=(data.get("preferred_charging_network") or "").strip(),
     )
     db.session.add(vehicle)
     db.session.commit()
@@ -76,6 +88,30 @@ def update_vehicle(vehicle_id: int):
         vehicle.vehicle_name = data["vehicle_name"].strip()
     if data.get("vehicle_type"):
         vehicle.vehicle_type = data["vehicle_type"].strip()
+    if data.get("body_type") is not None:
+        vehicle.body_type = (data.get("body_type") or "").strip()
+    if data.get("brand") is not None:
+        vehicle.brand = (data.get("brand") or "").strip()
+    if data.get("model") is not None:
+        vehicle.model = (data.get("model") or "").strip()
+    if data.get("variant") is not None:
+        vehicle.variant = (data.get("variant") or "").strip()
+    if data.get("color") is not None:
+        vehicle.color = (data.get("color") or "").strip()
+    if data.get("custom_color_hex") is not None:
+        vehicle.custom_color_hex = (data.get("custom_color_hex") or "").strip() or None
+    if data.get("nickname") is not None:
+        vehicle.nickname = (data.get("nickname") or "").strip()
+    if data.get("fuel_type") is not None:
+        vehicle.fuel_type = (data.get("fuel_type") or "PETROL").strip().upper()
+    if data.get("connector_type") is not None:
+        vehicle.connector_type = (data.get("connector_type") or "ANY").strip()
+    if "battery_capacity_kwh" in data:
+        vehicle.battery_capacity_kwh = data.get("battery_capacity_kwh")
+    if data.get("preferred_charging_speed") is not None:
+        vehicle.preferred_charging_speed = (data.get("preferred_charging_speed") or "").strip()
+    if data.get("preferred_charging_network") is not None:
+        vehicle.preferred_charging_network = (data.get("preferred_charging_network") or "").strip()
     if data.get("is_default") is True:
         Vehicle.query.filter_by(user_id=uid).update({"is_default": False})
         vehicle.is_default = True

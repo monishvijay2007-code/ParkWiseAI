@@ -1,0 +1,492 @@
+{
+  "version": 1,
+  "region": "India",
+  "manufacturers": [
+    {
+      "name": "Maruti Suzuki",
+      "category": "CAR",
+      "models": [
+        { "name": "Swift", "designId": "HATCHBACK", "fuels": ["PETROL", "CNG"], "variants": ["LXi", "VXi", "ZXi", "ZXi+"] },
+        { "name": "Baleno", "designId": "PREMIUM_HATCHBACK", "fuels": ["PETROL", "CNG"], "variants": ["Sigma", "Delta", "Zeta", "Alpha"] },
+        { "name": "Fronx", "designId": "CROSSOVER", "fuels": ["PETROL", "CNG"], "variants": ["Sigma", "Delta+", "Zeta", "Alpha"] },
+        { "name": "Dzire", "designId": "SEDAN", "fuels": ["PETROL", "CNG"], "variants": ["LXi", "VXi", "ZXi", "ZXi+"] },
+        { "name": "Brezza", "designId": "COMPACT_SUV", "fuels": ["PETROL", "CNG"], "variants": ["LXi", "VXi", "ZXi", "ZXi+"] },
+        { "name": "Grand Vitara", "designId": "COMPACT_SUV", "fuels": ["PETROL", "HYBRID", "CNG"], "variants": ["Sigma", "Delta", "Zeta+", "Alpha+"] },
+        { "name": "Ertiga", "designId": "MPV", "fuels": ["PETROL", "CNG"], "variants": ["LXi", "VXi", "ZXi", "ZXi+"] },
+        { "name": "Jimny", "designId": "OFF_ROAD_SUV", "fuels": ["PETROL"], "variants": ["Zeta", "Alpha"] },
+        { "name": "Eeco", "designId": "PASSENGER_VAN", "fuels": ["PETROL", "CNG"], "variants": ["5-Str", "7-Str", "Cargo"] }
+      ]
+    },
+    {
+      "name": "Hyundai",
+      "category": "CAR",
+      "models": [
+        { "name": "i20", "designId": "PREMIUM_HATCHBACK", "fuels": ["PETROL"], "variants": ["Era", "Magna", "Sportz", "Asta", "N Line"] },
+        { "name": "Grand i10 Nios", "designId": "HATCHBACK", "fuels": ["PETROL", "CNG"], "variants": ["Era", "Magna", "Sportz", "Asta"] },
+        { "name": "Verna", "designId": "SEDAN", "fuels": ["PETROL"], "variants": ["EX", "S", "SX", "SX(O)"] },
+        { "name": "Venue", "designId": "COMPACT_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["E", "S", "SX", "SX(O)"] },
+        { "name": "Creta", "designId": "COMPACT_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["E", "EX", "S", "SX", "SX(O)"] },
+        { "name": "Creta Electric", "designId": "ELECTRIC_SUV", "fuels": ["ELECTRIC"], "variants": ["Executive", "Smart", "Excellence"] },
+        { "name": "Alcazar", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["Executive", "Prestige", "Platinum", "Signature"] },
+        { "name": "Ioniq 5", "designId": "ELECTRIC_CROSSOVER", "fuels": ["ELECTRIC"], "variants": ["RWD Long Range"] },
+        { "name": "Tucson", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["Platinum", "Signature"] }
+      ]
+    },
+    {
+      "name": "Tata",
+      "category": "CAR",
+      "models": [
+        { "name": "Tiago", "designId": "HATCHBACK", "fuels": ["PETROL", "CNG"], "variants": ["XE", "XM", "XT", "XZ+"] },
+        { "name": "Tiago.ev", "designId": "ELECTRIC_HATCHBACK", "fuels": ["ELECTRIC"], "variants": ["XE MR", "XT LR", "XZ+ Tech LUX"] },
+        { "name": "Altroz", "designId": "PREMIUM_HATCHBACK", "fuels": ["PETROL", "DIESEL", "CNG"], "variants": ["XE", "XM+", "XZ", "XZ+S", "Racer"] },
+        { "name": "Punch", "designId": "COMPACT_SUV", "fuels": ["PETROL", "CNG"], "variants": ["Pure", "Adventure", "Accomplished", "Creative"] },
+        { "name": "Punch.ev", "designId": "ELECTRIC_SUV", "fuels": ["ELECTRIC"], "variants": ["Smart", "Adventure", "Empowered+"] },
+        { "name": "Nexon", "designId": "COMPACT_SUV", "fuels": ["PETROL", "DIESEL", "CNG"], "variants": ["Smart", "Pure", "Creative", "Fearless"] },
+        { "name": "Nexon EV Max", "designId": "ELECTRIC_SUV", "fuels": ["ELECTRIC"], "variants": ["XZ+", "XZ+ Lux", "Empowered+ LR"] },
+        { "name": "Curvv.ev", "designId": "ELECTRIC_CROSSOVER", "fuels": ["ELECTRIC"], "variants": ["Creative", "Accomplished", "Empowered+"] },
+        { "name": "Tigor.ev", "designId": "ELECTRIC_SEDAN", "fuels": ["ELECTRIC"], "variants": ["XE", "XT", "XZ+", "XZ+ Lux"] },
+        { "name": "Harrier", "designId": "FULL_SIZE_SUV", "fuels": ["DIESEL"], "variants": ["Smart", "Pure", "Adventure", "Fearless"] },
+        { "name": "Safari", "designId": "FULL_SIZE_SUV", "fuels": ["DIESEL"], "variants": ["Smart", "Pure", "Adventure", "Accomplished"] }
+      ]
+    },
+    {
+      "name": "Mahindra",
+      "category": "CAR",
+      "models": [
+        { "name": "XUV 3XO", "designId": "COMPACT_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["MX1", "MX3", "AX5", "AX7"] },
+        { "name": "XUV400 EV", "designId": "ELECTRIC_SUV", "fuels": ["ELECTRIC"], "variants": ["EC Pro", "EL Pro"] },
+        { "name": "BE 6", "designId": "ELECTRIC_CROSSOVER", "fuels": ["ELECTRIC"], "variants": ["Pack One", "Pack Two", "Pack Three"] },
+        { "name": "Scorpio-N", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["Z2", "Z4", "Z6", "Z8L"] },
+        { "name": "XUV700", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["MX", "AX3", "AX5", "AX7L"] },
+        { "name": "Thar", "designId": "OFF_ROAD_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["AX(O)", "LX 4WD", "Roxx"] },
+        { "name": "Bolero Pik-Up", "designId": "PICKUP_TRUCK", "fuels": ["DIESEL", "CNG"], "variants": ["FB", "CBC", "ExtraLong"] }
+      ]
+    },
+    {
+      "name": "Toyota",
+      "category": "CAR",
+      "models": [
+        { "name": "Glanza", "designId": "PREMIUM_HATCHBACK", "fuels": ["PETROL", "CNG"], "variants": ["E", "S", "G", "V"] },
+        { "name": "Urban Cruiser Hyryder", "designId": "COMPACT_SUV", "fuels": ["PETROL", "HYBRID", "CNG"], "variants": ["E", "S", "G", "V Hybrid"] },
+        { "name": "Innova Hycross", "designId": "MPV", "fuels": ["PETROL", "HYBRID"], "variants": ["GX", "VX", "ZX", "ZX(O)"] },
+        { "name": "Fortuner", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["4x2", "4x4", "Legender"] },
+        { "name": "Hilux", "designId": "PICKUP_TRUCK", "fuels": ["DIESEL"], "variants": ["STD", "High"] },
+        { "name": "Camry", "designId": "LUXURY_SEDAN", "fuels": ["HYBRID"], "variants": ["Hybrid"] }
+      ]
+    },
+    {
+      "name": "Honda",
+      "category": "CAR",
+      "models": [
+        { "name": "Amaze", "designId": "SEDAN", "fuels": ["PETROL"], "variants": ["V", "VX", "ZX"] },
+        { "name": "City", "designId": "SEDAN", "fuels": ["PETROL", "HYBRID"], "variants": ["SV", "V", "VX", "ZX", "e:HEV"] },
+        { "name": "Elevate", "designId": "COMPACT_SUV", "fuels": ["PETROL"], "variants": ["SV", "V", "VX", "ZX"] }
+      ]
+    },
+    {
+      "name": "Kia",
+      "category": "CAR",
+      "models": [
+        { "name": "Sonet", "designId": "COMPACT_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["HTE", "HTK", "HTX", "GTX+"] },
+        { "name": "Seltos", "designId": "COMPACT_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["HTE", "HTK+", "HTX", "GTX+", "X-Line"] },
+        { "name": "Carens", "designId": "MPV", "fuels": ["PETROL", "DIESEL"], "variants": ["Premium", "Prestige", "Luxury+"] },
+        { "name": "EV6", "designId": "ELECTRIC_CROSSOVER", "fuels": ["ELECTRIC"], "variants": ["GT-Line RWD", "GT-Line AWD"] }
+      ]
+    },
+    {
+      "name": "Renault",
+      "category": "CAR",
+      "models": [
+        { "name": "Kwid", "designId": "HATCHBACK", "fuels": ["PETROL"], "variants": ["RXE", "RXL", "RXT", "Climber"] },
+        { "name": "Kiger", "designId": "CROSSOVER", "fuels": ["PETROL"], "variants": ["RXE", "RXL", "RXT", "RXZ"] },
+        { "name": "Triber", "designId": "MPV", "fuels": ["PETROL"], "variants": ["RXE", "RXL", "RXT", "RXZ"] }
+      ]
+    },
+    {
+      "name": "Nissan",
+      "category": "CAR",
+      "models": [
+        { "name": "Magnite", "designId": "COMPACT_SUV", "fuels": ["PETROL"], "variants": ["Visia", "Acenta", "N-Connecta", "Tekna+"] },
+        { "name": "X-Trail", "designId": "FULL_SIZE_SUV", "fuels": ["HYBRID"], "variants": ["Mild Hybrid"] }
+      ]
+    },
+    {
+      "name": "Volkswagen",
+      "category": "CAR",
+      "models": [
+        { "name": "Virtus", "designId": "SEDAN", "fuels": ["PETROL"], "variants": ["Comfortline", "Highline", "Topline", "GT Plus"] },
+        { "name": "Taigun", "designId": "COMPACT_SUV", "fuels": ["PETROL"], "variants": ["Comfortline", "Highline", "Topline", "GT Plus"] },
+        { "name": "Tiguan", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL"], "variants": ["Elegance"] }
+      ]
+    },
+    {
+      "name": "Skoda",
+      "category": "CAR",
+      "models": [
+        { "name": "Slavia", "designId": "SEDAN", "fuels": ["PETROL"], "variants": ["Classic", "Signature", "Prestige", "Monte Carlo"] },
+        { "name": "Kushaq", "designId": "COMPACT_SUV", "fuels": ["PETROL"], "variants": ["Classic", "Signature", "Prestige", "Monte Carlo"] },
+        { "name": "Kodiaq", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL"], "variants": ["L&K"] }
+      ]
+    },
+    {
+      "name": "MG",
+      "category": "CAR",
+      "models": [
+        { "name": "Comet EV", "designId": "ELECTRIC_HATCHBACK", "fuels": ["ELECTRIC"], "variants": ["Executive", "Excite", "Exclusive"] },
+        { "name": "Windsor EV", "designId": "ELECTRIC_CROSSOVER", "fuels": ["ELECTRIC"], "variants": ["Excite", "Exclusive", "Essence"] },
+        { "name": "ZS EV", "designId": "ELECTRIC_SUV", "fuels": ["ELECTRIC"], "variants": ["Executive", "Excite Pro", "Essence"] },
+        { "name": "Hector", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["Style", "Shine", "Sharp Pro", "Savvy Pro"] }
+      ]
+    },
+    {
+      "name": "Citroen",
+      "category": "CAR",
+      "models": [
+        { "name": "C3", "designId": "HATCHBACK", "fuels": ["PETROL"], "variants": ["Live", "Feel", "Shine"] },
+        { "name": "eC3", "designId": "ELECTRIC_HATCHBACK", "fuels": ["ELECTRIC"], "variants": ["Live", "Feel", "Shine"] },
+        { "name": "Basalt", "designId": "CROSSOVER", "fuels": ["PETROL"], "variants": ["You", "Plus", "Max"] }
+      ]
+    },
+    {
+      "name": "BYD",
+      "category": "CAR",
+      "models": [
+        { "name": "Atto 3", "designId": "ELECTRIC_CROSSOVER", "fuels": ["ELECTRIC"], "variants": ["Dynamic", "Premium", "Superior"] },
+        { "name": "Seal", "designId": "ELECTRIC_SEDAN", "fuels": ["ELECTRIC"], "variants": ["Dynamic", "Premium", "Performance"] },
+        { "name": "eMAX 7", "designId": "MPV", "fuels": ["ELECTRIC"], "variants": ["Premium", "Superior"] }
+      ]
+    },
+    {
+      "name": "BMW",
+      "category": "CAR",
+      "models": [
+        { "name": "3 Series", "designId": "LUXURY_SEDAN", "fuels": ["PETROL", "DIESEL"], "variants": ["330Li M Sport", "320Ld"] },
+        { "name": "i4", "designId": "ELECTRIC_SEDAN", "fuels": ["ELECTRIC"], "variants": ["eDrive35", "eDrive40"] },
+        { "name": "X1", "designId": "CROSSOVER", "fuels": ["PETROL", "DIESEL"], "variants": ["sDrive18i", "sDrive18d"] },
+        { "name": "iX1", "designId": "ELECTRIC_SUV", "fuels": ["ELECTRIC"], "variants": ["xDrive30 M Sport"] },
+        { "name": "Z4", "designId": "CONVERTIBLE", "fuels": ["PETROL"], "variants": ["M40i"] },
+        { "name": "M4", "designId": "COUPE", "fuels": ["PETROL"], "variants": ["Competition"] }
+      ]
+    },
+    {
+      "name": "Mercedes-Benz",
+      "category": "CAR",
+      "models": [
+        { "name": "C-Class", "designId": "LUXURY_SEDAN", "fuels": ["PETROL", "DIESEL"], "variants": ["C200", "C220d", "C300"] },
+        { "name": "E-Class", "designId": "LUXURY_SEDAN", "fuels": ["PETROL", "DIESEL"], "variants": ["E200", "E220d", "E450"] },
+        { "name": "EQE SUV", "designId": "ELECTRIC_SUV", "fuels": ["ELECTRIC"], "variants": ["500 4MATIC"] },
+        { "name": "AMG GT", "designId": "SPORTS_CAR", "fuels": ["PETROL"], "variants": ["63 S"] }
+      ]
+    },
+    {
+      "name": "Audi",
+      "category": "CAR",
+      "models": [
+        { "name": "A4", "designId": "LUXURY_SEDAN", "fuels": ["PETROL"], "variants": ["Premium", "Technology"] },
+        { "name": "Q5", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL"], "variants": ["Premium Plus", "Technology"] },
+        { "name": "e-tron GT", "designId": "ELECTRIC_SEDAN", "fuels": ["ELECTRIC"], "variants": ["Quattro", "RS"] }
+      ]
+    },
+    {
+      "name": "Volvo",
+      "category": "CAR",
+      "models": [
+        { "name": "EX40", "designId": "ELECTRIC_SUV", "fuels": ["ELECTRIC"], "variants": ["Single Motor", "Twin Motor"] },
+        { "name": "C40 Recharge", "designId": "ELECTRIC_CROSSOVER", "fuels": ["ELECTRIC"], "variants": ["Twin Motor"] },
+        { "name": "XC60", "designId": "FULL_SIZE_SUV", "fuels": ["HYBRID"], "variants": ["B5 Ultimate"] }
+      ]
+    },
+    {
+      "name": "Porsche",
+      "category": "CAR",
+      "models": [
+        { "name": "911", "designId": "SPORTS_CAR", "fuels": ["PETROL"], "variants": ["Carrera", "GT3"] },
+        { "name": "Taycan", "designId": "ELECTRIC_SPORTS_CAR", "fuels": ["ELECTRIC"], "variants": ["4S", "Turbo"] },
+        { "name": "718 Boxster", "designId": "CONVERTIBLE", "fuels": ["PETROL"], "variants": ["Style Edition"] },
+        { "name": "GT2 RS", "designId": "SUPERCAR", "fuels": ["PETROL"], "variants": ["Weissach"] }
+      ]
+    },
+    {
+      "name": "Land Rover",
+      "category": "CAR",
+      "models": [
+        { "name": "Defender", "designId": "OFF_ROAD_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["90", "110", "130"] },
+        { "name": "Range Rover Evoque", "designId": "CROSSOVER", "fuels": ["PETROL", "DIESEL"], "variants": ["Dynamic SE"] },
+        { "name": "Discovery Sport", "designId": "FULL_SIZE_SUV", "fuels": ["PETROL", "DIESEL"], "variants": ["Dynamic SE"] }
+      ]
+    },
+    {
+      "name": "Yamaha",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "R15 V4", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "M"] },
+        { "name": "MT-15 V2", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "DLX"] },
+        { "name": "FZ-S Fi", "designId": "COMMUTER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["V3", "V4 DLX"] },
+        { "name": "Aerox 155", "designId": "MAXI_SCOOTER", "fuels": ["PETROL"], "variants": ["Standard", "S"] }
+      ]
+    },
+    {
+      "name": "Honda",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "CB Shine", "designId": "COMMUTER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Drum", "Disc"] },
+        { "name": "H'ness CB350", "designId": "CRUISER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["DLX", "DLX Pro"] },
+        { "name": "Hornet 2.0", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "CBR650R", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] }
+      ]
+    },
+    {
+      "name": "Honda",
+      "category": "SCOOTER",
+      "models": [
+        { "name": "Activa 6G", "designId": "PETROL_SCOOTER", "fuels": ["PETROL"], "variants": ["STD", "DLX", "H-Smart"] },
+        { "name": "Activa e:", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["Standard", "RoadSync Duo"] },
+        { "name": "Dio 125", "designId": "PETROL_SCOOTER", "fuels": ["PETROL"], "variants": ["Standard", "Smart"] }
+      ]
+    },
+    {
+      "name": "TVS",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "Apache RTR 160 4V", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Disc", "Special Edition"] },
+        { "name": "Apache RR 310", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "BTO"] },
+        { "name": "Raider 125", "designId": "COMMUTER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Drum", "Disc", "SX"] },
+        { "name": "Ronin", "designId": "CRUISER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["SS", "DS", "TD"] }
+      ]
+    },
+    {
+      "name": "TVS",
+      "category": "SCOOTER",
+      "models": [
+        { "name": "Jupiter 125", "designId": "PETROL_SCOOTER", "fuels": ["PETROL"], "variants": ["Drum", "Disc", "SmartXonnect"] },
+        { "name": "NTorq 125", "designId": "PETROL_SCOOTER", "fuels": ["PETROL"], "variants": ["Race Edition", "XT"] },
+        { "name": "iQube", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["Standard", "S", "ST"] }
+      ]
+    },
+    {
+      "name": "Bajaj",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "Pulsar NS200", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "Pulsar RS200", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "Dominar 400", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Touring"] },
+        { "name": "Avenger Cruise 220", "designId": "CRUISER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Cruise"] },
+        { "name": "Platina 110", "designId": "COMMUTER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["ABS"] }
+      ]
+    },
+    {
+      "name": "Bajaj",
+      "category": "SCOOTER",
+      "models": [
+        { "name": "Chetak Electric", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["2903", "3501", "3502"] }
+      ]
+    },
+    {
+      "name": "Hero",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "Splendor+", "designId": "COMMUTER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "XTEC"] },
+        { "name": "Xtreme 160R 4V", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "Connected"] },
+        { "name": "XPulse 200 4V", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "Pro"] },
+        { "name": "Karizma XMR", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] }
+      ]
+    },
+    {
+      "name": "Royal Enfield",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "Classic 350", "designId": "CLASSIC_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Heritage", "Signals", "Dark"] },
+        { "name": "Meteor 350", "designId": "CRUISER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Fireball", "Stellar", "Supernova"] },
+        { "name": "Hunter 350", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Retro", "Metro"] },
+        { "name": "Himalayan 450", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Base", "Pass", "Summit"] },
+        { "name": "Continental GT 650", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Rocker Red", "Mr Clean"] }
+      ]
+    },
+    {
+      "name": "KTM",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "200 Duke", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "390 Duke", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Gen 3"] },
+        { "name": "RC 390", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["GP Edition"] },
+        { "name": "390 Adventure", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["X", "SW"] }
+      ]
+    },
+    {
+      "name": "Suzuki",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "Gixxer SF 250", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "Flex Fuel"] },
+        { "name": "V-Strom SX", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "Hayabusa", "designId": "SUPERBIKE", "fuels": ["PETROL"], "variants": ["Standard"] }
+      ]
+    },
+    {
+      "name": "Suzuki",
+      "category": "SCOOTER",
+      "models": [
+        { "name": "Access 125", "designId": "PETROL_SCOOTER", "fuels": ["PETROL"], "variants": ["Standard", "Special", "Ride Connect"] },
+        { "name": "Burgman Street", "designId": "MAXI_SCOOTER", "fuels": ["PETROL"], "variants": ["Standard", "EX"] }
+      ]
+    },
+    {
+      "name": "Kawasaki",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "Ninja 300", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "Ninja ZX-10R", "designId": "SUPERBIKE", "fuels": ["PETROL"], "variants": ["KRT Edition"] },
+        { "name": "Z900", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "Versys 650", "designId": "TOURING_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] }
+      ]
+    },
+    {
+      "name": "Ducati",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "Panigale V4", "designId": "SUPERBIKE", "fuels": ["PETROL"], "variants": ["Standard", "S"] },
+        { "name": "Monster", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "SP"] },
+        { "name": "Multistrada V4", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "S"] }
+      ]
+    },
+    {
+      "name": "Triumph",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "Speed 400", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "Scrambler 400 X", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "Street Triple 765", "designId": "NAKED_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["R", "RS"] }
+      ]
+    },
+    {
+      "name": "BMW Motorrad",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "G 310 RR", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "Style Sport"] },
+        { "name": "S 1000 RR", "designId": "SUPERBIKE", "fuels": ["PETROL"], "variants": ["Standard", "Pro M Sport"] },
+        { "name": "R 1300 GS", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Pro", "Trophy"] }
+      ]
+    },
+    {
+      "name": "Aprilia",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "RS 457", "designId": "SPORTS_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard"] },
+        { "name": "RSV4 Factory", "designId": "SUPERBIKE", "fuels": ["PETROL"], "variants": ["Factory"] }
+      ]
+    },
+    {
+      "name": "Aprilia",
+      "category": "SCOOTER",
+      "models": [
+        { "name": "SR 160", "designId": "PETROL_SCOOTER", "fuels": ["PETROL"], "variants": ["Standard", "Carbon", "Race"] },
+        { "name": "SXR 160", "designId": "MAXI_SCOOTER", "fuels": ["PETROL"], "variants": ["Standard"] }
+      ]
+    },
+    {
+      "name": "Harley-Davidson",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "X440", "designId": "CRUISER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Denim", "Vivid", "S"] },
+        { "name": "Nightster", "designId": "CRUISER_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Standard", "Special"] },
+        { "name": "Pan America 1250", "designId": "ADVENTURE_MOTORCYCLE", "fuels": ["PETROL"], "variants": ["Special"] }
+      ]
+    },
+    {
+      "name": "Ather",
+      "category": "SCOOTER",
+      "models": [
+        { "name": "450X", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["2.9 kWh", "3.7 kWh", "Gen 3"] },
+        { "name": "450 Apex", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["Apex"] },
+        { "name": "Rizta", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["S", "Z"] }
+      ]
+    },
+    {
+      "name": "Ola Electric",
+      "category": "SCOOTER",
+      "models": [
+        { "name": "S1 Pro", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["Gen 2", "Gen 3"] },
+        { "name": "S1 Air", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["3 kWh"] },
+        { "name": "S1 X", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["2 kWh", "3 kWh", "4 kWh"] }
+      ]
+    },
+    {
+      "name": "Vida",
+      "category": "SCOOTER",
+      "models": [
+        { "name": "V2 Plus", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["Lite", "Plus", "Pro"] },
+        { "name": "V1 Pro", "designId": "ELECTRIC_SCOOTER", "fuels": ["ELECTRIC"], "variants": ["Pro"] }
+      ]
+    },
+    {
+      "name": "Ultraviolette",
+      "category": "MOTORCYCLE",
+      "models": [
+        { "name": "F77 Mach 2", "designId": "ELECTRIC_MOTORCYCLE", "fuels": ["ELECTRIC"], "variants": ["Standard", "Recon"] }
+      ]
+    },
+    {
+      "name": "Bajaj",
+      "category": "AUTO_RICKSHAW",
+      "models": [
+        { "name": "RE Compact", "designId": "AUTO_RICKSHAW", "fuels": ["CNG", "PETROL"], "variants": ["CNG", "LPG", "Petrol"] },
+        { "name": "RE E-Tec 9.0", "designId": "ELECTRIC_RICKSHAW", "fuels": ["ELECTRIC"], "variants": ["Passenger EV"] }
+      ]
+    },
+    {
+      "name": "Piaggio",
+      "category": "AUTO_RICKSHAW",
+      "models": [
+        { "name": "Ape City+", "designId": "AUTO_RICKSHAW", "fuels": ["CNG", "DIESEL"], "variants": ["CNG", "Diesel"] },
+        { "name": "Ape E-City", "designId": "ELECTRIC_RICKSHAW", "fuels": ["ELECTRIC"], "variants": ["FX Max", "Swappable"] }
+      ]
+    },
+    {
+      "name": "Mahindra",
+      "category": "AUTO_RICKSHAW",
+      "models": [
+        { "name": "Treo", "designId": "ELECTRIC_RICKSHAW", "fuels": ["ELECTRIC"], "variants": ["SFT", "HRT", "Yaari"] }
+      ]
+    },
+    {
+      "name": "Tata",
+      "category": "COMMERCIAL",
+      "models": [
+        { "name": "Ace Gold", "designId": "MINI_TRUCK", "fuels": ["DIESEL", "CNG", "PETROL"], "variants": ["Diesel+", "CNG", "EV"] },
+        { "name": "Intra V30", "designId": "MINI_TRUCK", "fuels": ["DIESEL"], "variants": ["Standard"] },
+        { "name": "407 Gold", "designId": "DELIVERY_TRUCK", "fuels": ["DIESEL", "CNG"], "variants": ["SFC", "Container"] },
+        { "name": "Winger", "designId": "PASSENGER_VAN", "fuels": ["DIESEL"], "variants": ["9-Seater", "12-Seater", "Cargo"] }
+      ]
+    },
+    {
+      "name": "Force",
+      "category": "COMMERCIAL",
+      "models": [
+        { "name": "Traveller", "designId": "MINIBUS", "fuels": ["DIESEL", "CNG"], "variants": ["3050", "3350", "3700", "Urbania"] }
+      ]
+    },
+    {
+      "name": "Ashok Leyland",
+      "category": "COMMERCIAL",
+      "models": [
+        { "name": "Dost+", "designId": "MINI_TRUCK", "fuels": ["DIESEL", "CNG"], "variants": ["LE", "LS", "LX"] },
+        { "name": "Ecomet 1215", "designId": "DELIVERY_TRUCK", "fuels": ["DIESEL"], "variants": ["HE Box"] }
+      ]
+    },
+    {
+      "name": "Hero Cycles",
+      "category": "BICYCLE",
+      "models": [
+        { "name": "Sprint Pro", "designId": "BICYCLE", "fuels": ["OTHER"], "variants": ["26T", "27.5T"] },
+        { "name": "Lectro C5X", "designId": "ELECTRIC_BICYCLE", "fuels": ["ELECTRIC"], "variants": ["Standard"] }
+      ]
+    },
+    {
+      "name": "EMotorad",
+      "category": "BICYCLE",
+      "models": [
+        { "name": "X1", "designId": "ELECTRIC_BICYCLE", "fuels": ["ELECTRIC"], "variants": ["Standard"] },
+        { "name": "T-Rex Air", "designId": "ELECTRIC_BICYCLE", "fuels": ["ELECTRIC"], "variants": ["27.5T"] }
+      ]
+    }
+  ]
+}

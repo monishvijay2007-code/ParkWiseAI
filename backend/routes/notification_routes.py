@@ -27,6 +27,15 @@ def mark_read(notif_id: int):
     return jsonify({"success": True, "data": item.to_dict()}), 200
 
 
+@notification_bp.route("/api/notifications/read-all", methods=["PUT"])
+@jwt_required()
+def mark_all_read():
+    uid = int(get_jwt_identity())
+    Notification.query.filter_by(user_id=uid, is_read=False).update({"is_read": True})
+    db.session.commit()
+    return jsonify({"success": True, "message": "All notifications marked as read", "data": {}}), 200
+
+
 @notification_bp.route("/api/report-issue", methods=["POST"])
 @jwt_required()
 def report_issue():

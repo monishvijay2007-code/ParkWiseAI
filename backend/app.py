@@ -4,7 +4,9 @@ from extensions import db, jwt, migrate
 from routes.ai_routes import ai_bp
 from routes.auth_routes import auth_bp
 from routes.booking_routes import booking_bp
+from routes.maps_routes import maps_bp
 from routes.notification_routes import notification_bp
+from routes.overpass_routes import overpass_bp
 from routes.parking_routes import parking_bp
 from routes.permit_routes import permit_bp
 from routes.security_routes import security_bp
@@ -29,6 +31,8 @@ def create_app(config_class=Config):
     app.register_blueprint(security_bp)
     app.register_blueprint(ai_bp)
     app.register_blueprint(notification_bp)
+    app.register_blueprint(maps_bp)
+    app.register_blueprint(overpass_bp)
 
     @app.route("/api/health", methods=["GET"])
     def health():

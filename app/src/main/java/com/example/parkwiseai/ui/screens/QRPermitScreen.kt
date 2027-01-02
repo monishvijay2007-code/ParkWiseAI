@@ -1,159 +1,184 @@
 package com.example.parkwiseai.ui.screens
 
-import androidx.compose.foundation.Image
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.BrightnessHigh
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parkwiseai.ui.components.*
-import com.example.parkwiseai.ui.theme.*
-import com.example.parkwiseai.utils.QRCodeGenerator
+import com.example.parkwiseai.ui.theme.ParkWiseDimens
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 import com.example.parkwiseai.viewmodel.PermitViewModel
 
+/**
+ * Screen 33: QR Entry Pass — High-contrast ZXing QR with white quiet zone, backend-issued payload,
+ * hardware screen brightness boost toggle, offline cached display & expiry status.
+ */
 @Composable
 fun QRPermitScreen(
     permitViewModel: PermitViewModel,
     onViewSession: () -> Unit,
     onPermitDetails: () -> Unit,
-    onBack: () -> Unit
+    onOpenWallet: () -> Unit = {},
+    onFindParking: () -> Unit = {},
+    onBack: () -> Unit,
+    bottomNavClearance: Dp = 120.dp
 ) {
-    val state by permitViewModel.uiState.collectAsState()
-    val permit = state.selectedPermit ?: state.permits.firstOrNull()
+    val colors = ParkWiseTheme.colors
+    val context = LocalContext.current
+    val state by permitViewModel.uiState.collectAsStateWithLifecycle()
+    // Prioritize an active (non-cancelled, non-expired) permit when opened from the centre QR Pass button
+    val permit = state.selectedPermit?.takeIf { it.status.equals("ACTIVE", ignoreCase = true) }
+        ?: state.permits.firstOrNull { it.status.equals("ACTIVE", ignoreCase = true) }
+        ?: state.selectedPermit
+        ?: state.permits.firstOrNull()
+    var maxBrightness by remember { mutableStateOf(true) }
 
-    val qrContent = remember(permit) {
-        permit?.qrPayload?.ifBlank {
-            "PARKWISE|${permit.permitCode}|${permit.vehicleRegistration}|${permit.slotCode}|${permit.validUntil}|${permit.signature}"
-        } ?: ""
+    LaunchedEffect(Unit) {
+        permitViewModel.loadPermits()
     }
 
-    val qrBitmap = remember(qrContent) {
-        if (qrContent.isNotBlank()) QRCodeGenerator.generateQrBitmap(qrContent, 640) else null
+    // Boost screen brightness cleanly while QR pass is visible; restore original brightness on exit
+    DisposableEffect(maxBrightness) {
+        val window = (context as? Activity)?.window
+        val prevBrightness = window?.attributes?.screenBrightness ?: -1f
+        if (window != null && maxBrightness) {
+            val lp = window.attributes
+            lp.screenBrightness = 1.0f
+            window.attributes = lp
+        }
+        onDispose {
+            if (window != null) {
+                val lp = window.attributes
+                lp.screenBrightness = prevBrightness
+                window.attributes = lp
+            }
+        }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PrimaryNavy)
-            .safeDrawingPadding()
+            .background(colors.background)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = ParkWiseDimens.ScreenHorizontalPadding)
+            .padding(top = 14.dp, bottom = bottomNavClearance)
     ) {
-        AppHeader(
-            title = "QR Entry Permit",
-            subtitle = "Scan at the gate for dual QR + ANPR verification",
+        ParkWiseTopBar(
+            title = "QR Entry Pass",
+            subtitle = "Present at entrance barrier or officer handheld scanner",
             onBackClick = onBack,
-            darkSurface = true
+            trailing = {
+                IconButton(onClick = { maxBrightness = !maxBrightness }) {
+                    Icon(
+                        Icons.Rounded.BrightnessHigh,
+                        contentDescription = "Brightness boost",
+                        tint = if (maxBrightness) colors.accentLimeOnSurface else colors.secondaryText
+                    )
+                }
+            }
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (permit == null) {
-            EmptyStateCard(
-                title = "No active permit selected",
-                description = "Go to My Permits to select or apply for a digital permit.",
-                actionLabel = "Back",
-                onAction = onBack
-            )
-            return
-        }
+        Spacer(modifier = Modifier.height(14.dp))
 
         if (state.isOfflineCache) {
-            Surface(
-                color = WarningBackground,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Offline signed QR pass displayed from encrypted cache. Sync online for latest status.",
-                    modifier = Modifier.padding(10.dp),
-                    color = WarningText,
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
+            OfflineBanner("Offline cached permit — cryptographically signed on ${permit?.syncedAt?.take(16) ?: "last sync"}")
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = PureWhite)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = permit.permitCode,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = PrimaryNavy,
-                        fontWeight = FontWeight.Bold
-                    )
-                    StatusBadge(status = permit.status)
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (qrBitmap != null) {
-                    Image(
-                        bitmap = qrBitmap.asImageBitmap(),
-                        contentDescription = "Scannable QR Permit ${permit.permitCode}",
-                        modifier = Modifier.size(230.dp)
-                    )
-                } else {
-                    Text("Generating QR code...", color = SecondaryText)
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider(color = SubtleBorder)
+        if (permit == null) {
+            EmptyState(
+                title = "No Active QR Permit",
+                description = "Book a parking bay or issue a digital permit from your Permit Wallet to generate a scannable entry pass.",
+                actionLabel = "Explore Parking",
+                onAction = onFindParking
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            SecondaryButton(
+                text = "Open Permit Wallet",
+                leadingIcon = Icons.Rounded.Badge,
+                onClick = onOpenWallet
+            )
+        } else {
+            if (permit.status.equals("CANCELLED", ignoreCase = true) || permit.status.equals("REVOKED", ignoreCase = true)) {
+                OfflineBanner("This permit has been invalidated because the reservation was cancelled.")
                 Spacer(modifier = Modifier.height(12.dp))
+            }
 
-                QrDetailRow("Vehicle", permit.vehicleRegistration)
-                QrDetailRow("Parking Slot", "${permit.slotCode} (${permit.floorName})")
-                QrDetailRow("Location", permit.locationName)
-                QrDetailRow("Valid Until", permit.validUntil.take(16))
+            val payload = permit.qrPayload.ifBlank {
+                "PARKWISE|${permit.permitCode}|${permit.vehicleRegistration}|${permit.slotCode}|${permit.validUntil}"
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                StatusBadge(status = permit.status)
+                Text(
+                    text = if (maxBrightness) "Brightness Boost ON" else "Auto Brightness",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.secondaryText
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            QRCodeCard(
+                payload = payload,
+                permitCode = permit.permitCode,
+                vehiclePlate = permit.vehicleRegistration,
+                slotCode = permit.slotCode,
+                gateNumber = permit.gateNumber
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            ParkWiseCard {
+                Text(permit.locationName, style = MaterialTheme.typography.titleMedium, color = colors.primaryText)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("Floor: ${permit.floorName}, Type: ${permit.permitType}", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text("Valid until: ${permit.validUntil.replace("T", " ").take(16)}", style = MaterialTheme.typography.bodySmall, color = colors.accentLimeOnSurface)
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            ParkWiseButton(
+                text = "Open Active Parking Session",
+                useLimeAccent = true,
+                leadingIcon = Icons.Rounded.Timer,
+                onClick = onViewSession
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                SecondaryButton(
+                    text = "Permit Details",
+                    leadingIcon = Icons.Rounded.Info,
+                    onClick = onPermitDetails,
+                    modifier = Modifier.weight(1f)
+                )
+                SecondaryButton(
+                    text = "All Permits",
+                    leadingIcon = Icons.Rounded.Badge,
+                    onClick = onOpenWallet,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        PrimaryButton(
-            text = "View active session",
-            useLimeStyle = true,
-            onClick = onViewSession
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        SecondaryButton(
-            text = "Permit details",
-            onClick = onPermitDetails
-        )
-    }
-}
-
-@Composable
-private fun QrDetailRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(text = label, color = SecondaryText, style = MaterialTheme.typography.bodyMedium)
-        Text(text = value, color = PrimaryNavy, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
     }
 }

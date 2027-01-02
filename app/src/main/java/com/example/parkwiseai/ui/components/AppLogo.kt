@@ -1,6 +1,7 @@
 package com.example.parkwiseai.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -11,63 +12,77 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.parkwiseai.ui.theme.DriverBadgeBg
-import com.example.parkwiseai.ui.theme.LimeGreen
-import com.example.parkwiseai.ui.theme.PrimaryNavy
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 
 @Composable
 fun AppLogo(
     modifier: Modifier = Modifier,
-    darkSurface: Boolean = true,
+    darkSurface: Boolean? = null,
     badgeText: String? = null
 ) {
+    val colors = ParkWiseTheme.colors
+    val useDark = darkSurface ?: colors.isDark
+    val badgeBg = if (useDark) colors.accentLime else colors.primaryBlue
+    val badgeLetter = if (useDark) Color(0xFF0B1120) else Color.White
+    val primaryWordColor = if (useDark) Color.White else colors.primaryText
+    val aiWordColor = if (useDark) colors.accentLime else colors.primaryBlue
+
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .background(
-                    color = if (darkSurface) LimeGreen else PrimaryNavy,
-                    shape = RoundedCornerShape(10.dp)
-                ),
+                .size(38.dp)
+                .background(color = badgeBg, shape = RoundedCornerShape(11.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "P",
-                color = if (darkSurface) PrimaryNavy else LimeGreen,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.Bold
+                color = badgeLetter,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold
             )
         }
-        Spacer(modifier = Modifier.width(9.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = "ParkWise",
-            color = if (darkSurface) Color.White else PrimaryNavy,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.Bold
+            color = primaryWordColor,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.sp
         )
         Text(
             text = " AI",
-            color = if (darkSurface) LimeGreen else com.example.parkwiseai.ui.theme.PrimaryBlue,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold
+            color = aiWordColor,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.ExtraBold
         )
         if (!badgeText.isNullOrBlank()) {
             Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = badgeText.uppercase(),
+            Box(
                 modifier = Modifier
                     .background(
-                        color = if (darkSurface) DriverBadgeBg else com.example.parkwiseai.ui.theme.LightPurple,
+                        color = if (useDark) colors.elevatedCard else colors.secondaryBackground,
                         shape = RoundedCornerShape(50)
                     )
-                    .padding(horizontal = 20.dp, vertical = 7.dp),
-                color = if (darkSurface) Color.White else PrimaryNavy,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+                    .border(
+                        width = 1.dp,
+                        color = if (useDark) colors.border else colors.border,
+                        shape = RoundedCornerShape(50)
+                    )
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = badgeText.uppercase(),
+                    color = if (useDark) colors.accentLime else colors.primaryBlue,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.5.sp,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
     }
 }

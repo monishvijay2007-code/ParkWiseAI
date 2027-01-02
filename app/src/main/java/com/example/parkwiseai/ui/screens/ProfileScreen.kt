@@ -1,5 +1,6 @@
 package com.example.parkwiseai.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -8,232 +9,206 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.parkwiseai.ui.components.*
-import com.example.parkwiseai.ui.theme.*
+import com.example.parkwiseai.ui.motion.SmartScrollingHeader
+import com.example.parkwiseai.ui.motion.rememberIsScrolled
+import com.example.parkwiseai.ui.theme.ParkWiseDimens
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 import com.example.parkwiseai.viewmodel.AuthViewModel
 
+/**
+ * Screen 44: User Profile — Avatar, editable profile details, My Vehicles, My Permits, Booking History,
+ * Saved Parking, Help & Support, Settings, Officer Portal, and Logout confirmation.
+ */
 @Composable
 fun ProfileScreen(
     authViewModel: AuthViewModel,
     onOpenVehicles: () -> Unit,
+    onOpenPermits: () -> Unit = {},
+    onOpenBookings: () -> Unit = {},
+    onOpenSavedParking: () -> Unit = {},
+    onOpenEvStations: () -> Unit = {},
+    onOpenFuelStations: () -> Unit = {},
+    onOpenServiceCentres: () -> Unit = {},
+    onOpenMapPreferences: () -> Unit = {},
+    onOpenVehicleFuelPrefs: () -> Unit = {},
     onOpenNotifications: () -> Unit,
+    onOpenAssistant: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onSwitchToOfficer: () -> Unit,
-    onLoggedOut: () -> Unit
+    onLoggedOut: () -> Unit,
+    bottomNavClearance: Dp = 120.dp
 ) {
-    val state by authViewModel.uiState.collectAsState()
+    val colors = ParkWiseTheme.colors
+    val state by authViewModel.uiState.collectAsStateWithLifecycle()
     val user = state.user
 
     var showEditDialog by remember { mutableStateOf(false) }
-    var showPasswordDialog by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
-    var selectedPref by remember(user?.priorityPreference) {
-        mutableStateOf(user?.priorityPreference ?: "BALANCED")
-    }
 
     LaunchedEffect(Unit) {
-        authViewModel.loadProfile()
+        if (state.user == null) {
+            authViewModel.loadProfile()
+        }
     }
+
+    val name = user?.fullName?.ifBlank { "ParkWise Driver" } ?: "ParkWise Driver"
+    val initials = name.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("").ifBlank { "PW" }
+    val scrollState = rememberScrollState()
+    val isHeaderCollapsed = rememberIsScrolled(scrollState)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightBackground)
+            .background(colors.background)
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 16.dp)
     ) {
-        AppHeader(title = "My Profile", subtitle = "Account settings & AI preferences")
+        SmartScrollingHeader(
+            title = "Profile",
+            isCollapsed = isHeaderCollapsed,
+            showHomeShortcut = false
+        )
 
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = PrimaryNavy)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = ParkWiseDimens.ScreenHorizontalPadding)
+                .padding(top = 6.dp, bottom = bottomNavClearance)
         ) {
-            Row(
-                modifier = Modifier.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        // Driver Identity Hero Card
+        ParkWiseCard(elevated = true) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
-                        .background(LimeGreen, CircleShape),
+                        .size(60.dp)
+                        .clip(CircleShape)
+                        .background(colors.secondaryBackground),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = (user?.fullName?.firstOrNull() ?: 'D').uppercase(),
-                        color = PrimaryNavy,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(initials, color = colors.primaryText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = user?.fullName?.ifBlank { "Driver Account" } ?: "Driver Account",
-                        color = PureWhite,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = user?.email ?: "",
-                        color = SubtitleLight,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "City: ${user?.city ?: "Chennai"}",
-                        color = LimeGreen,
-                        style = MaterialTheme.typography.labelMedium
-                    )
+                    Text(name, style = MaterialTheme.typography.titleLarge, color = colors.primaryText)
+                    Text(user?.email?.ifBlank { "driver@parkwise.ai" } ?: "driver@parkwise.ai", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText)
+                    if (!user?.phone.isNullOrBlank()) {
+                        Text(user!!.phone, style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
+                    }
+                }
+                IconButton(onClick = { showEditDialog = true }) {
+                    Icon(Icons.Rounded.Edit, contentDescription = "Edit profile", tint = colors.mutedText)
                 }
             }
         }
 
         if (state.successMessage != null) {
             Spacer(modifier = Modifier.height(10.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = LightPurple)) {
-                Text(
-                    text = state.successMessage!!,
-                    modifier = Modifier.padding(12.dp),
-                    color = PrimaryNavy
-                )
-            }
-        }
-
-        if (state.error != null) {
-            Spacer(modifier = Modifier.height(10.dp))
-            ErrorMessage(message = state.error!!)
+            StatusChip(label = state.successMessage!!, color = colors.success, icon = Icons.Rounded.CheckCircle)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = PureWhite)
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "Parking Recommendation Preference",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = PrimaryNavy
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("BALANCED" to "Balanced", "LOWER_PRICE" to "Lower Price", "SHORTER_WALK" to "Short Walk").forEach { (key, label) ->
-                        FilterChip(
-                            selected = selectedPref == key,
-                            onClick = {
-                                selectedPref = key
-                                authViewModel.updateProfile(
-                                    fullName = user?.fullName ?: "Driver",
-                                    phone = user?.phone,
-                                    city = user?.city,
-                                    preference = key
-                                )
-                            },
-                            label = { Text(label) }
-                        )
-                    }
-                }
-            }
+        // Account & Parking Shortcuts
+        ParkWiseCard {
+            ProfileMenuRow(Icons.Rounded.DirectionsCar, "My Vehicles", "Manage registered cars, bikes & EVs", onOpenVehicles)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.QrCode2, "My Digital Permits", "Active, pending & offline QR passes", onOpenPermits)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.CalendarMonth, "Booking History", "Upcoming, active & completed stays", onOpenBookings)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.Favorite, "Saved Map Locations", "Saved parking hubs, EV chargers & fuel stations", onOpenSavedParking)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.EvStation, "Nearby EV Chargers", "Type 2, CCS2 & CHAdeMO stations (OSM)", onOpenEvStations)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.LocalGasStation, "Nearby Fuel & CNG Stations", "Petrol, diesel & CNG stations nearby", onOpenFuelStations)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.Build, "Vehicle Service Centres", "Nearby repair & maintenance workshops", onOpenServiceCentres)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.Notifications, "Notifications", "Alerts, permits & expiry reminders", onOpenNotifications)
         }
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = PureWhite)
-        ) {
-            Column {
-                ProfileRow(Icons.Default.Edit, "Edit profile") { showEditDialog = true }
-                HorizontalDivider(color = SubtleBorder)
-                ProfileRow(Icons.Default.DirectionsCar, "My vehicles", onOpenVehicles)
-                HorizontalDivider(color = SubtleBorder)
-                ProfileRow(Icons.Default.Notifications, "Notifications", onOpenNotifications)
-                HorizontalDivider(color = SubtleBorder)
-                ProfileRow(Icons.Default.Lock, "Change password") { showPasswordDialog = true }
-                HorizontalDivider(color = SubtleBorder)
-                ProfileRow(Icons.Default.Security, "Switch to officer login", onSwitchToOfficer)
-            }
+        ParkWiseCard {
+            ProfileMenuRow(Icons.Rounded.Tune, "Advanced Map Preferences", "Default OpenFreeMap style, radius & layers", onOpenMapPreferences)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.ElectricalServices, "Fuel & EV Connector Prefs", "Tailor map picks to your vehicle fuel", onOpenVehicleFuelPrefs)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.Settings, "App Settings", "Dark/Light theme, Tamil/English, Demo Mode", onOpenSettings)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.SupportAgent, "Help & AI Support", "Ask ParkWise Assistant or report issues", onOpenAssistant)
+            ProfileDivider()
+            ProfileMenuRow(Icons.Rounded.Shield, "Switch to Officer Portal", "Gate security & ANPR verification desk", onSwitchToOfficer)
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-        SecondaryButton(
-            text = "Logout",
-            contentColor = ErrorRed,
-            onClick = { showLogoutDialog = true }
-        )
+        OutlinedButton(
+            onClick = { showLogoutDialog = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
+            shape = ParkWiseDimens.ButtonShape,
+            border = BorderStroke(1.2.dp, colors.error.copy(alpha = 0.55f))
+        ) {
+            Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = colors.error)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Log Out", color = colors.error, style = MaterialTheme.typography.labelLarge)
+        }
+        }
     }
 
     if (showEditDialog) {
-        var name by remember { mutableStateOf(user?.fullName ?: "") }
-        var city by remember { mutableStateOf(user?.city ?: "Chennai") }
+        var editName by remember { mutableStateOf(user?.fullName ?: "") }
+        var editPhone by remember { mutableStateOf(user?.phone ?: "") }
+        var editCity by remember { mutableStateOf(user?.city ?: "Chennai") }
+
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            title = { Text("Edit Profile", fontWeight = FontWeight.Bold) },
+            containerColor = colors.cardBackground,
+            shape = ParkWiseDimens.CardShape,
+            title = { Text("Edit Profile", color = colors.primaryText, fontWeight = FontWeight.Bold) },
             text = {
-                Column {
-                    CustomTextField(value = name, onValueChange = { name = it }, label = "Full name")
-                    Spacer(modifier = Modifier.height(10.dp))
-                    CustomTextField(value = city, onValueChange = { city = it }, label = "City")
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ParkWiseTextField(value = editName, onValueChange = { editName = it }, label = "Full Name")
+                    ParkWiseTextField(value = editPhone, onValueChange = { editPhone = it }, label = "Mobile Number")
+                    ParkWiseTextField(value = editCity, onValueChange = { editCity = it }, label = "City")
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    authViewModel.updateProfile(name, user?.phone, city, selectedPref)
+                TextButton(onClick = {
+                    authViewModel.updateProfile(editName, editPhone, editCity, user?.priorityPreference)
                     showEditDialog = false
-                }) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) { Text("Cancel") }
-            },
-            containerColor = PureWhite
-        )
-    }
-
-    if (showPasswordDialog) {
-        var currentPwd by remember { mutableStateOf("") }
-        var newPwd by remember { mutableStateOf("") }
-        AlertDialog(
-            onDismissRequest = { showPasswordDialog = false },
-            title = { Text("Change Password", fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    PasswordTextField(value = currentPwd, onValueChange = { currentPwd = it }, label = "Current password")
-                    Spacer(modifier = Modifier.height(10.dp))
-                    PasswordTextField(value = newPwd, onValueChange = { newPwd = it }, label = "New password")
+                }) {
+                    Text("Save", color = colors.primaryBlue, fontWeight = FontWeight.Bold)
                 }
             },
-            confirmButton = {
-                Button(onClick = {
-                    authViewModel.changePassword(currentPwd, newPwd)
-                    showPasswordDialog = false
-                }) { Text("Update") }
-            },
             dismissButton = {
-                TextButton(onClick = { showPasswordDialog = false }) { Text("Cancel") }
-            },
-            containerColor = PureWhite
+                TextButton(onClick = { showEditDialog = false }) {
+                    Text("Cancel", color = colors.secondaryText)
+                }
+            }
         )
     }
 
     if (showLogoutDialog) {
         ConfirmationDialog(
-            title = "Logout of ParkWise AI?",
-            message = "Your secure session will be cleared from this device.",
-            confirmText = "Logout",
+            title = "Log Out?",
+            message = "Sign out of ParkWise AI on this device? Your reservations and permits remain safely synced.",
+            confirmText = "Log Out",
             isDestructive = true,
             onConfirm = {
                 showLogoutDialog = false
@@ -245,17 +220,32 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun ProfileRow(icon: ImageVector, title: String, onClick: () -> Unit) {
+private fun ProfileMenuRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    val colors = ParkWiseTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = PrimaryBlue)
+        Icon(icon, contentDescription = title, tint = colors.mutedText, modifier = Modifier.size(22.dp))
         Spacer(modifier = Modifier.width(14.dp))
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = PrimaryNavy, modifier = Modifier.weight(1f))
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = SecondaryText)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = colors.primaryText)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
+        }
+        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.mutedText, modifier = Modifier.size(20.dp))
     }
+}
+
+@Composable
+private fun ProfileDivider() {
+    HorizontalDivider(color = ParkWiseTheme.colors.border.copy(alpha = 0.6f))
 }

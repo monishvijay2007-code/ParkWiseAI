@@ -2,138 +2,156 @@ package com.example.parkwiseai.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.parkwiseai.ui.components.*
-import com.example.parkwiseai.ui.theme.*
+import com.example.parkwiseai.ui.motion.SquashToggleSwitch
+import com.example.parkwiseai.ui.theme.ParkWiseDimens
+import com.example.parkwiseai.ui.theme.ParkWiseTheme
 import com.example.parkwiseai.viewmodel.AuthViewModel
 
+/**
+ * Screen 46: Officer Login — Separate authorized staff login with organization selection & role-based navigation.
+ */
 @Composable
 fun OfficerLoginScreen(
     authViewModel: AuthViewModel,
+    demoModeEnabled: Boolean = false,
+    onToggleDemoMode: (Boolean) -> Unit = {},
     onOfficerSignedIn: () -> Unit,
     onSwitchToDriver: () -> Unit
 ) {
+    val colors = ParkWiseTheme.colors
     val state by authViewModel.uiState.collectAsState()
-    var orgName by remember { mutableStateOf("City Mall Management") }
-    var officerId by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+
+    val organizations = listOf(
+        "City Mall Management",
+        "Phoenix Marketcity Ops (Demo)",
+        "VR Chennai Smart Plaza",
+        "Saveetha Smart Campus"
+    )
+    var orgName by remember { mutableStateOf(if (demoModeEnabled) organizations[1] else organizations[0]) }
+    var officerCode by remember { mutableStateOf(if (demoModeEnabled) "OFF-CH-001" else "OFF-CM-001") }
+    var password by remember { mutableStateOf(if (demoModeEnabled) "Officer@123" else "") }
     var showServerDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PrimaryNavy)
+            .background(colors.background)
             .safeDrawingPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 20.dp)
+            .padding(horizontal = ParkWiseDimens.ScreenHorizontalPadding, vertical = 16.dp)
     ) {
-        AppLogo(darkSurface = true, badgeText = "SECURITY")
-        Spacer(modifier = Modifier.height(22.dp))
+        AppLogo(badgeText = "SECURITY PORTAL")
+        Spacer(modifier = Modifier.height(16.dp))
 
-        AppHeader(
+        ParkWiseTopBar(
             title = "Officer Sign In",
-            subtitle = "Gate verification desk & fraud monitoring portal",
-            onBackClick = onSwitchToDriver,
-            darkSurface = true
+            subtitle = "Authorized gate staff access for QR & ANPR permit verification.",
+            onBackClick = onSwitchToDriver
         )
 
-        Spacer(modifier = Modifier.height(18.dp))
+        if (demoModeEnabled) {
+            Spacer(modifier = Modifier.height(10.dp))
+            DemoModeBanner(compact = true)
+        }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = PureWhite)
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                CustomTextField(
-                    value = orgName,
-                    onValueChange = { orgName = it; authViewModel.clearMessages() },
-                    label = "Organization name",
-                    placeholder = "City Mall Management"
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                CustomTextField(
-                    value = officerId,
-                    onValueChange = { officerId = it.uppercase(); authViewModel.clearMessages() },
-                    label = "Officer ID",
-                    placeholder = "e.g. OFF-CM-001"
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                PasswordTextField(
-                    value = password,
-                    onValueChange = { password = it; authViewModel.clearMessages() },
-                    label = "Password",
-                    placeholder = "Enter officer password"
-                )
+        Spacer(modifier = Modifier.height(16.dp))
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (state.error != null) {
-                    ErrorMessage(message = state.error!!)
-                    Spacer(modifier = Modifier.height(12.dp))
+        ParkWiseCard(elevated = true) {
+            Text("Select Organization", style = MaterialTheme.typography.titleMedium, color = colors.primaryText)
+            Spacer(modifier = Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(organizations) { org ->
+                    FilterChip(
+                        selected = orgName == org,
+                        onClick = { orgName = org },
+                        label = { Text(org) }
+                    )
                 }
-
-                PrimaryButton(
-                    text = "Sign in to gate desk",
-                    useLimeStyle = true,
-                    isLoading = state.isLoading,
-                    onClick = {
-                        authViewModel.officerLogin(orgName, officerId, password, onOfficerSignedIn)
-                    }
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                SecondaryButton(
-                    text = "Driver sign in",
-                    onClick = onSwitchToDriver
-                )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            ParkWiseTextField(
+                value = orgName,
+                onValueChange = { orgName = it; authViewModel.clearMessages() },
+                label = "Organization Name",
+                placeholder = "City Mall Management"
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            ParkWiseTextField(
+                value = officerCode,
+                onValueChange = { officerCode = it.uppercase(); authViewModel.clearMessages() },
+                label = "Officer ID",
+                placeholder = "OFF-CM-001"
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            PasswordTextField(
+                value = password,
+                onValueChange = { password = it; authViewModel.clearMessages() },
+                label = "Staff Password",
+                placeholder = "Enter officer password"
+            )
+
+            if (state.error != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                ErrorMessage(message = state.error!!)
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            ParkWiseButton(
+                text = "Sign In to Gate Desk",
+                isLoading = state.isLoading,
+                useLimeAccent = true,
+                leadingIcon = Icons.Rounded.Shield,
+                onClick = {
+                    authViewModel.officerLogin(orgName, officerCode, password, onOfficerSignedIn)
+                }
+            )
         }
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = DriverBadgeBg)
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text("Demo Officer Credentials (Seeded)", color = LimeGreen, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    "Org: City Mall Management  •  ID: OFF-CM-001  •  Pass: Officer@123",
-                    color = SubtitleLight,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Server: ${state.serverUrl}",
-                style = MaterialTheme.typography.bodySmall,
-                color = SubtitleLight,
-                modifier = Modifier.weight(1f)
-            )
-            TextButton(
-                onClick = {
+        ParkWiseCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Server URL", style = MaterialTheme.typography.titleMedium, color = colors.primaryText)
+                    Text(state.serverUrl, style = MaterialTheme.typography.labelSmall, color = colors.secondaryText)
+                }
+                TextButton(onClick = {
                     authViewModel.clearServerTestStatus()
                     showServerDialog = true
+                }) {
+                    Icon(Icons.Rounded.Dns, contentDescription = null, tint = colors.primaryBlue, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Configure", color = colors.primaryBlue, fontWeight = FontWeight.SemiBold)
                 }
+            }
+            HorizontalDivider(color = colors.border, modifier = Modifier.padding(vertical = 8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Server URL", color = LimeGreen, fontWeight = FontWeight.SemiBold)
+                Text("Demo Mode (Simulated Gate Desk)", style = MaterialTheme.typography.bodySmall, color = colors.secondaryText, modifier = Modifier.weight(1f))
+                SquashToggleSwitch(checked = demoModeEnabled, onCheckedChange = onToggleDemoMode)
             }
         }
     }

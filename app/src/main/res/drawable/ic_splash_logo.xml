@@ -4,22 +4,14 @@
     android:height="288dp"
     android:viewportWidth="288"
     android:viewportHeight="288">
-
-    <!-- Subtle outer glow ring inside Android 12+ splash safe circle -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M144,72 A72,72 0 1,1 143.99,72 Z"
-        android:strokeWidth="2.5"
-        android:strokeColor="#33CEFF62" />
-
-    <!-- Rounded LimeGreen badge matching AppLogo -->
-    <path
-        android:fillColor="#CEFF62"
+        android:fillColor="#C1FF57"
         android:pathData="M120,92 L168,92 A28,28 0 0,1 196,120 L196,168 A28,28 0 0,1 168,196 L120,196 A28,28 0 0,1 92,168 L92,120 A28,28 0 0,1 120,92 Z" />
-
-    <!-- Bold geometric Navy "P" monogram -->
     <path
-        android:fillColor="#111D36"
+        android:fillColor="#070D18"
         android:fillType="evenOdd"
         android:pathData="M122,115 L149,115 A18,18 0 0,1 149,151 L135,151 L135,173 L122,173 Z M135,126 L149,126 A7,7 0 0,1 149,140 L135,140 Z" />
+    <path
+        android:fillColor="#5064FF"
+        android:pathData="M168,162 A7.5,7.5 0 1,1 167.99,162 Z" />
 </vector>
